@@ -8,6 +8,7 @@
 # Dependencies & build artifacts
 node_modules/
 dist/
+data/feedback-queue/
 graphify-out/
 eval/results/*.tmp
 

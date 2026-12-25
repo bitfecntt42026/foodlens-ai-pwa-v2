@@ -27,6 +27,8 @@ import {
 import {
   SemanticCache,
   embedImage,
+  getVisualRagStatus,
+  searchVisualRag,
 } from './embeddings.mjs';
 
 const defaultRateLimiter = createRateLimiter(getRateLimitConfig());
@@ -323,6 +325,7 @@ export async function analyzeRequest({
       latencyMs: Date.now() - startedAt,
       estimatedCostUsd: 0,
       result: mockResult,
+      visualRagHints: [],
       grounding: { sources: [], webSearchQueries: [], searchSuggestions: [] },
     });
   }
@@ -334,11 +337,14 @@ export async function analyzeRequest({
     });
   }
 
-  // 5. Semantic / exact cache lookup (skip if grounding or userHint requested)
+  // 5. Semantic / exact cache lookup & optional multi-angle Visual RAG
   const imageHash = crypto.createHash('sha256').update(buffer).digest('hex');
   let imageVector = null;
   const skipSemanticCache = body?.skipSemanticCache === true;
-  if (!useGrounding && !userHint && !skipSemanticCache) {
+  const canCheckCache = !useGrounding && !userHint && !skipSemanticCache;
+  const visualRagEnabled = getVisualRagStatus().ready && body?.useVisualRag !== false;
+
+  if (canCheckCache) {
     const exactHit = semanticCache.getByHash(imageHash);
     if (exactHit) {
       return jsonResponse(200, {
@@ -350,35 +356,48 @@ export async function analyzeRequest({
         latencyMs: Date.now() - startedAt,
         estimatedCostUsd: 0,
         result: exactHit.result,
+        visualRagHints: exactHit.visualRagHints || [],
         grounding: exactHit.grounding,
       });
     }
+  }
 
-    if (typeof semanticCache.size === 'function' && semanticCache.size() > 0) {
-      imageVector = await embedImage(base64, mimeType, { apiKey, fetchImpl, env }).catch(() => null);
-      if (imageVector) {
-        const semHit = semanticCache.get(imageVector);
-        if (semHit) {
-          return jsonResponse(200, {
-            ok: true,
-            mode: 'live',
-            model,
-            cached: true,
-            cacheType: 'semantic',
-            similarity: semHit.similarity,
-            latencyMs: Date.now() - startedAt,
-            estimatedCostUsd: 0,
-            result: semHit.value.result,
-            grounding: semHit.value.grounding,
-          });
-        }
-      }
+  const shouldEmbedForCache = canCheckCache && typeof semanticCache.size === 'function' && semanticCache.size() > 0;
+  if (shouldEmbedForCache || visualRagEnabled) {
+    imageVector = await embedImage(base64, mimeType, { apiKey, fetchImpl, env }).catch(() => null);
+  }
+
+  if (canCheckCache && imageVector) {
+    const semHit = semanticCache.get(imageVector);
+    if (semHit) {
+      return jsonResponse(200, {
+        ok: true,
+        mode: 'live',
+        model,
+        cached: true,
+        cacheType: 'semantic',
+        similarity: semHit.similarity,
+        latencyMs: Date.now() - startedAt,
+        estimatedCostUsd: 0,
+        result: semHit.value.result,
+        visualRagHints: semHit.value.visualRagHints || [],
+        grounding: semHit.value.grounding,
+      });
     }
   }
 
+  const visualRagHints =
+    imageVector && visualRagEnabled
+      ? searchVisualRag(imageVector, { limit: 3, minSimilarity: 0.68 })
+      : [];
+
   // 6. Live Gemini REST generateContent call
   const catalogSlugs = getAllDishes().map((d) => d.slug);
-  const prompt = buildSystemPrompt({ catalogSlugs, userHint });
+  const prompt = buildSystemPrompt({
+    catalogSlugs,
+    userHint,
+    visualRagCandidates: visualRagHints,
+  });
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const timeoutMs = resolveTimeoutMs(env);
 
@@ -501,10 +520,10 @@ export async function analyzeRequest({
   const estimatedCostUsd =
     Math.round(((promptTokens * INPUT_USD_PER_1M + outputTokens * OUTPUT_USD_PER_1M) / 1_000_000) * 1e7) / 1e7;
 
-  if (!useGrounding && !userHint && !skipSemanticCache && enriched.isFood) {
-    semanticCache.setByHash(imageHash, { result: enriched, grounding });
+  if (canCheckCache && enriched.isFood) {
+    semanticCache.setByHash(imageHash, { result: enriched, grounding, visualRagHints });
     if (imageVector) {
-      semanticCache.set(imageVector, { result: enriched, grounding });
+      semanticCache.set(imageVector, { result: enriched, grounding, visualRagHints });
     }
   }
 
@@ -519,6 +538,7 @@ export async function analyzeRequest({
     usage: { promptTokens, outputTokens },
     estimatedCostUsd,
     result: enriched,
+    visualRagHints,
     grounding,
   });
 }

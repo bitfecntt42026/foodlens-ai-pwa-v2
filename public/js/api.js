@@ -259,6 +259,24 @@ export async function fetchSimilarDishes(payload = {}) {
   return { ok: true, offline: true, similarDishes: computeLocalSimilar(source, all, limit) };
 }
 
+export async function submitFeedback(payload = {}) {
+  const res = await fetch('/api/feedback', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  let data = {};
+  try {
+    data = await res.json();
+  } catch {
+    data = {};
+  }
+  if (!res.ok) {
+    throw new Error(data?.error || `Không thể gửi góp ý (HTTP ${res.status}).`);
+  }
+  return data;
+}
+
 /**
  * Convert a catalog dish + similarDishes into the unified analysis result shape
  * used by renderer.js.

@@ -10,6 +10,7 @@ import {
   fetchDishBySlug,
   fetchDishes,
   fetchHealth,
+  submitFeedback,
 } from './api.js';
 import { analyzeImageBlur } from './blur-check.js';
 import { CameraController } from './camera.js';
@@ -347,6 +348,11 @@ function renderResultWithHandlers(opts) {
       clearPreview();
       renderEmptyState(els.resultContainer);
     },
+    onSubmitFeedback: (payload) =>
+      submitFeedback({
+        ...payload,
+        imageBase64: state.currentImage?.base64 || '',
+      }),
   });
 }
 

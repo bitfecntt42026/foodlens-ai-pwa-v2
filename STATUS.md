@@ -60,3 +60,16 @@
 
 ## Cần Chủ Đầu Tư Quyết Định
 - *(Đã giải quyết — không còn hạng mục bị chặn.)*
+
+## 5. Nâng Cấp 4 Cấp Độ Nhận Diện & Đa Góc Độ (Mới Nhất — 2026-12-25)
+- **Cấp 1 — Kho tri thức 100 món & Prompt đa góc độ**: Mở rộng [data/vn-dishes.json](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/data/vn-dishes.json) từ `50 → 100` món (**80 món Việt + 20 quốc tế**), cập nhật [prompt.mjs](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/server/core/prompt.mjs) thêm hướng dẫn chụp từ trên xuống/45°/cận cảnh/hộp mang về/ăn dở và luật phân biệt mới (`banh-da-cua` vs `bun-rieu`, `bun-thang` vs `pho-ga`, `bun-bo-nam-bo` vs `bun-thit-nuong`, `ca-phe-trung` vs `ca-phe-sua-da`).
+- **Cấp 2 — Multi-Angle Visual RAG (768d) & Supabase Migration 002**:
+  - `data/dish-embeddings.json`: **100/100 vector** (`gemini-embedding-2`, 768 chiều).
+  - `data/visual-rag-index.json`: **75 vector ảnh đa góc độ** (`26` món, **chặn 28 ảnh trùng `eval/dataset/`** chống rò rỉ dữ liệu).
+  - `supabase/migrations/002_visual_rag_and_feedback.sql`: bảng `dish_reference_images` (HNSW + RPC `match_dish_visual_rag`) và `feedback_samples` (RLS service-role-only).
+- **Cấp 3 — Opt-In Active Learning Feedback**: `POST /api/feedback` + form góp ý thu gọn trong [renderer.js](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/public/js/renderer.js) (checkbox opt-in mặc định bỏ chọn, chặn `400 CONSENT_REQUIRED` nếu chưa đồng ý).
+- **Cấp 4 — Bộ xuất dữ liệu Fine-Tune (Vertex AI SFT JSONL)**: `npm run export:sft` ([scripts/export-sft-jsonl.mjs](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/scripts/export-sft-jsonl.mjs)) xuất `dist/sft/{train.jsonl,validation.jsonl,SFT_SUMMARY.json}` (tự chặn trùng hash `eval/dataset/`, không tự chạy job fine-tune tính phí).
+- **Kiểm chứng cuối cùng**:
+  - `npm test`: **48/48 PASS** (13 suites).
+  - `npm run eval --live` (100 món + Visual RAG, 36 ảnh hợp pháp): **Top-1/Top-3/Top-5: 100% (29/29)**, **Non-Food: 100% (4/4)**, **Recall@5: 100% (15/15)**, **P50: 3.24s** (PASS ≤ 3.5s), **P95: 4.25s** (PASS ≤ 7.5s), **Chi phí: \$0.3157/1.000 lượt** (PASS ≤ \$2.50), **Schema: 35/36** *(1 lỗi `HTTP_429` thoáng qua ở `blur-pho-bo.jpg`, 35/35 phản hồi thành công đều hợp lệ schema 100%)*.
+  - **Deploy công khai Netlify** (`6b2e7fe61eff9bf8fa0bb81b`): https://foodlens-ai-pwa-bitfe.netlify.app (`/api/health` xác nhận `catalogCount: 100`, `vectorIndex.count: 100`, `visualRag.count: 75`, `/api/feedback` trả `400 CONSENT_REQUIRED` khi không opt-in).

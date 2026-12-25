@@ -155,6 +155,7 @@ export function renderAnalysisResult(
     onReanalyzeWithHint,
     onGroundingSearch,
     onResetInput,
+    onSubmitFeedback,
   }
 ) {
   clearNode(container);
@@ -219,7 +220,7 @@ export function renderAnalysisResult(
   } else if (mode === 'mock') {
     badgeRow.appendChild(el('span', 'badge badge-demo', 'Chế độ Mẫu'));
   } else {
-    badgeRow.appendChild(el('span', 'badge badge-catalog', 'Danh mục 50 món · 0 chi phí AI'));
+    badgeRow.appendChild(el('span', 'badge badge-catalog', 'Danh mục 100 món · 0 chi phí AI'));
   }
 
   if (result.origin) {
@@ -689,6 +690,85 @@ export function renderAnalysisResult(
 
   linksSection.appendChild(actionGrid);
   sheet.appendChild(linksSection);
+
+  // Level 3: Opt-in Active Learning Feedback Form
+  if (typeof onSubmitFeedback === 'function') {
+    const fbDetails = el('details', 'feedback-box');
+    const fbSummary = el('summary', '', 'AI nhận chưa đúng hoặc góc chụp khó? Góp ý giúp AI học tốt hơn');
+    fbDetails.appendChild(fbSummary);
+
+    const fbForm = el('form', 'feedback-form');
+    const nameInput = el('input', 'text-input');
+    nameInput.type = 'text';
+    nameInput.placeholder = 'Tên món đúng (vd: Bánh đa cua, Bún thang...)';
+    nameInput.maxLength = 120;
+    nameInput.required = true;
+
+    const angleSelect = el('select', 'text-input');
+    const angles = [
+      ['top-down', 'Góc chụp từ trên xuống'],
+      ['angle-45', 'Góc nghiêng 45°'],
+      ['close-up', 'Chụp cận cảnh'],
+      ['takeout-box', 'Hộp mang về / túi'],
+      ['low-light', 'Thiếu sáng / góc khác'],
+    ];
+    for (const [val, label] of angles) {
+      const opt = el('option', '', label);
+      opt.value = val;
+      angleSelect.appendChild(opt);
+    }
+
+    const consentLabel = el('label', 'feedback-consent');
+    const consentCheck = document.createElement('input');
+    consentCheck.type = 'checkbox';
+    consentCheck.checked = false;
+    consentLabel.append(
+      consentCheck,
+      document.createTextNode(' Tôi đồng ý gửi ảnh đã nén (xóa EXIF/GPS) và tên món đúng để cải thiện AI.')
+    );
+
+    const submitBtn = el('button', 'btn btn-sm btn-primary', 'Gửi góp ý');
+    submitBtn.type = 'submit';
+    submitBtn.disabled = true;
+
+    const statusMsg = el('p', 'feedback-status', '');
+    statusMsg.hidden = true;
+
+    consentCheck.addEventListener('change', () => {
+      submitBtn.disabled = !consentCheck.checked;
+    });
+
+    fbForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!consentCheck.checked) return;
+      const correctedName = nameInput.value.trim();
+      if (!correctedName) return;
+      submitBtn.disabled = true;
+      statusMsg.hidden = false;
+      statusMsg.className = 'feedback-status';
+      statusMsg.textContent = 'Đang gửi góp ý...';
+      try {
+        const res = await onSubmitFeedback({
+          predictedSlug: result.matchedSlug || '',
+          correctedName,
+          angleTag: angleSelect.value,
+          consentOptIn: true,
+        });
+        statusMsg.className = 'feedback-status ok';
+        statusMsg.textContent = res?.message || 'Cảm ơn bạn đã góp ý!';
+        nameInput.value = '';
+        consentCheck.checked = false;
+      } catch (err) {
+        statusMsg.className = 'feedback-status error';
+        statusMsg.textContent = err?.message || 'Gửi góp ý thất bại.';
+        submitBtn.disabled = !consentCheck.checked;
+      }
+    });
+
+    fbForm.append(nameInput, angleSelect, consentLabel, submitBtn, statusMsg);
+    fbDetails.appendChild(fbForm);
+    sheet.appendChild(fbDetails);
+  }
 
   container.appendChild(sheet);
 }

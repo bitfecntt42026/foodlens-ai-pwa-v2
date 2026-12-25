@@ -8,13 +8,14 @@ import {
   resolveServerModel,
 } from './core/config.mjs';
 import { analyzeRequest, jsonResponse } from './core/analyzer.mjs';
+import { handleFeedbackRequest } from './core/feedback.mjs';
 import {
   findSimilarDishes,
   getAllDishes,
   getDishBySlug,
   searchDishes,
 } from './core/catalog.mjs';
-import { getVectorIndexStatus } from './core/embeddings.mjs';
+import { getVectorIndexStatus, getVisualRagStatus } from './core/embeddings.mjs';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -144,6 +145,7 @@ export function createAppServer(options = {}) {
           hasApiKey: Boolean(String(env.GEMINI_API_KEY || '').trim()),
           catalogCount: dishes.length,
           vectorIndex: getVectorIndexStatus(),
+          visualRag: getVisualRagStatus(),
         })
       );
       return;
@@ -191,6 +193,36 @@ export function createAppServer(options = {}) {
       } catch (err) {
         const code = err?.statusCode === 413 ? 413 : 400;
         sendPayload(res, jsonResponse(code, { error: 'Dữ liệu JSON không hợp lệ.' }));
+      }
+      return;
+    }
+
+    // API: Opt-in Active Learning Feedback (Level 3)
+    if (pathname === '/api/feedback' || pathname === '/.netlify/functions/feedback') {
+      if (method !== 'POST') {
+        sendPayload(res, jsonResponse(405, { error: 'Chỉ chấp nhận phương thức POST.' }));
+        return;
+      }
+      try {
+        const body = await readJsonBody(req, MAX_REQUEST_BODY_BYTES);
+        const clientIp =
+          String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() ||
+          req.socket?.remoteAddress ||
+          '127.0.0.1';
+        const result = handleFeedbackRequest({
+          body,
+          headers: req.headers,
+          clientIp,
+          rateLimiter,
+          env,
+        });
+        sendPayload(res, result);
+      } catch (err) {
+        if (err?.statusCode === 413) {
+          sendPayload(res, jsonResponse(413, { error: 'Payload vượt quá giới hạn cho phép.', code: 'PAYLOAD_TOO_LARGE' }));
+        } else {
+          sendPayload(res, jsonResponse(400, { error: 'Dữ liệu JSON đầu vào không hợp lệ.', code: 'INVALID_JSON' }));
+        }
       }
       return;
     }

@@ -32,6 +32,11 @@
   to = "/.netlify/functions/dishes?health=1"
   status = 200
 
+[[redirects]]
+  from = "/api/feedback"
+  to = "/.netlify/functions/feedback"
+  status = 200
+
 # Block server-only source and config from static CDN
 [[redirects]]
   from = "/server/*"

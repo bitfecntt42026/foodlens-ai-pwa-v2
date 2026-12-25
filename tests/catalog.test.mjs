@@ -11,6 +11,7 @@ import {
 } from '../server/core/catalog.mjs';
 
 const EXPECTED_VN_SLUGS = [
+  // Original 40 Vietnamese dishes
   'pho-bo', 'pho-ga', 'bun-bo-hue', 'bun-rieu', 'bun-cha', 'bun-thit-nuong',
   'bun-dau-mam-tom', 'bun-mam', 'bun-ca', 'bun-oc', 'hu-tieu-nam-vang',
   'hu-tieu-my-tho', 'banh-canh-cua', 'mi-quang', 'cao-lau', 'com-tam',
@@ -19,11 +20,26 @@ const EXPECTED_VN_SLUGS = [
   'xoi-man', 'xoi-xeo', 'canh-chua-ca', 'ca-kho-to', 'thit-kho-tau',
   'cha-ca-la-vong', 'banh-beo', 'banh-bot-loc', 'banh-chung',
   'nem-nuong-nha-trang', 'bo-luc-lac', 'lau-thai-hai-san', 'che-ba-mau',
+  // Added 40 Vietnamese dishes
+  'bun-moc', 'bun-bo-nam-bo', 'bun-thang', 'hu-tieu-kho', 'mi-hoanh-thanh',
+  'banh-da-cua', 'mien-luon', 'mien-ga', 'chao-ga', 'chao-suon',
+  'com-chay-ninh-binh', 'com-hen', 'com-suon-trung', 'thit-luoc-ca-phao',
+  'dau-hu-sot-ca-chua', 'suon-xao-chua-ngot', 'ga-kho-gung', 'vit-quay',
+  'nem-chua', 'bo-ne',
+  'banh-trang-tron', 'banh-trang-nuong', 'banh-gio', 'banh-bao', 'banh-tieu',
+  'banh-mi-chao', 'bot-chien', 'ha-cao', 'banh-tet', 'banh-flan',
+  'ca-phe-sua-da', 'ca-phe-trung', 'tra-dao-cam-sa', 'sinh-to-bo', 'che-buoi',
+  'che-troi-nuoc', 'tau-hu-nuoc-duong', 'lau-bo', 'goi-ngo-sen-tom-thit',
+  'dau-hu-chien-sa-ot',
 ];
 
 const EXPECTED_INTL_SLUGS = [
+  // Original 10 International dishes
   'ramen', 'sushi', 'pad-thai', 'tom-yum', 'bibimbap', 'kimchi-jjigae',
   'pizza-margherita', 'spaghetti-bolognese', 'beef-burger', 'caesar-salad',
+  // Added 10 International dishes
+  'udon', 'takoyaki', 'tonkatsu', 'tteokbokki', 'fried-chicken',
+  'dim-sum', 'green-curry', 'steak', 'tacos', 'croissant',
 ];
 
 const VALID_DIFFICULTIES = new Set(['Dễ', 'Trung bình', 'Khó']);
@@ -39,14 +55,14 @@ const VALID_BROTH_TYPES = new Set([
 ]);
 
 describe('Dish Catalog Data Integrity (data/vn-dishes.json)', () => {
-  it('contains >= 50 dishes (>= 40 Vietnamese, >= 10 International) with exact unique slugs', () => {
+  it('contains exactly 100 dishes (80 Vietnamese, 20 International) with exact unique slugs', () => {
     const dishes = getAllDishes();
-    assert.ok(dishes.length >= 50, `Expected >= 50 dishes, got ${dishes.length}`);
+    assert.equal(dishes.length, 100, `Expected 100 dishes, got ${dishes.length}`);
 
     const vnDishes = dishes.filter((d) => d.isVietnamese === true);
     const intlDishes = dishes.filter((d) => d.isVietnamese === false);
-    assert.ok(vnDishes.length >= 40, `Expected >= 40 Vietnamese dishes, got ${vnDishes.length}`);
-    assert.ok(intlDishes.length >= 10, `Expected >= 10 International dishes, got ${intlDishes.length}`);
+    assert.equal(vnDishes.length, 80, `Expected 80 Vietnamese dishes, got ${vnDishes.length}`);
+    assert.equal(intlDishes.length, 20, `Expected 20 International dishes, got ${intlDishes.length}`);
 
     const slugSet = new Set(dishes.map((d) => d.slug));
     assert.equal(slugSet.size, dishes.length, 'Slugs must be unique');
@@ -97,9 +113,13 @@ describe('Dish Catalog Data Integrity (data/vn-dishes.json)', () => {
       assert.ok(dish.nutrition && typeof dish.nutrition === 'object', `${dish.slug}: missing nutrition`);
       assert.ok(typeof dish.nutrition.servingLabel === 'string' && dish.nutrition.servingLabel.length > 0, `${dish.slug}: missing servingLabel`);
       for (const field of ['calories', 'proteinG', 'carbsG', 'fatG', 'fiberG']) {
+        const allowZero = field === 'fiberG' && dish.category === 'drink';
+        const valid =
+          typeof dish.nutrition[field] === 'number' &&
+          (allowZero ? dish.nutrition[field] >= 0 : dish.nutrition[field] > 0);
         assert.ok(
-          typeof dish.nutrition[field] === 'number' && dish.nutrition[field] > 0,
-          `${dish.slug}: nutrition.${field} must be > 0, got ${dish.nutrition[field]}`
+          valid,
+          `${dish.slug}: nutrition.${field} must be ${allowZero ? '>= 0' : '> 0'}, got ${dish.nutrition[field]}`
         );
       }
       assert.equal(

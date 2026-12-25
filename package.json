@@ -12,8 +12,10 @@
     "start": "node server/dev-server.mjs",
     "test": "node --test tests/*.test.mjs",
     "export": "node scripts/export-app.mjs",
+    "export:sft": "node scripts/export-sft-jsonl.mjs",
     "eval:fetch": "node eval/fetch-dataset.mjs",
     "eval": "node eval/run-eval.mjs",
-    "build:embeddings": "node scripts/build-embeddings.mjs"
+    "build:embeddings": "node scripts/build-embeddings.mjs",
+    "build:visual-rag": "node scripts/build-visual-rag.mjs"
   }
 }

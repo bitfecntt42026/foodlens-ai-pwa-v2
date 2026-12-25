@@ -7,6 +7,8 @@ import {
 } from './config.mjs';
 
 export const DEFAULT_EMBEDDINGS_PATH = path.join(PROJECT_ROOT, 'data', 'dish-embeddings.json');
+export const DEFAULT_VISUAL_RAG_PATH = path.join(PROJECT_ROOT, 'data', 'visual-rag-index.json');
+const DEFAULT_EMBED_TIMEOUT_MS = 2500;
 
 export function cosineSimilarity(vecA, vecB) {
   if (!Array.isArray(vecA) || !Array.isArray(vecB)) return 0;
@@ -105,12 +107,18 @@ export class SemanticCache {
   }
 }
 
-async function callEmbedApi(parts, { apiKey, fetchImpl = globalThis.fetch, env = process.env } = {}) {
+async function callEmbedApi(
+  parts,
+  { apiKey, fetchImpl = globalThis.fetch, env = process.env, timeoutMs = DEFAULT_EMBED_TIMEOUT_MS } = {}
+) {
   const key = String(apiKey || '').trim();
   if (!key || typeof fetchImpl !== 'function') return null;
 
   const model = resolveEmbeddingModel(env);
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:embedContent`;
+  const effectiveTimeoutMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_EMBED_TIMEOUT_MS;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), effectiveTimeoutMs);
 
   try {
     const response = await fetchImpl(endpoint, {
@@ -124,6 +132,7 @@ async function callEmbedApi(parts, { apiKey, fetchImpl = globalThis.fetch, env =
         content: { parts },
         outputDimensionality: EMBEDDING_DIMENSIONS,
       }),
+      signal: controller.signal,
     });
 
     if (!response || !response.ok) return null;
@@ -132,6 +141,8 @@ async function callEmbedApi(parts, { apiKey, fetchImpl = globalThis.fetch, env =
     return Array.isArray(values) && values.length > 0 ? values : null;
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -217,4 +228,97 @@ export function searchSimilarByVector(queryVec, excludeSlug = '', limit = 4, ite
 
   scored.sort((a, b) => b.similarity - a.similarity);
   return scored.slice(0, maxResults);
+}
+
+export function loadVisualRagIndex(filePath = DEFAULT_VISUAL_RAG_PATH) {
+  const fallback = {
+    model: resolveEmbeddingModel(),
+    dimensions: EMBEDDING_DIMENSIONS,
+    generatedAt: null,
+    status: 'pending_build',
+    items: [],
+  };
+
+  try {
+    if (!fs.existsSync(filePath)) return fallback;
+    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    return {
+      model: parsed.model || fallback.model,
+      dimensions: Number(parsed.dimensions) || EMBEDDING_DIMENSIONS,
+      generatedAt: parsed.generatedAt || null,
+      status: parsed.status || 'pending_build',
+      items: Array.isArray(parsed.items) ? parsed.items : [],
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+export function getVisualRagStatus(filePath = DEFAULT_VISUAL_RAG_PATH) {
+  const data = loadVisualRagIndex(filePath);
+  const uniqueSlugs = new Set();
+  for (const item of data.items) {
+    const slug = String(item?.slug || '').trim().toLowerCase();
+    if (slug) uniqueSlugs.add(slug);
+  }
+  return {
+    ready: data.status === 'ready' && data.items.length > 0,
+    status: data.status,
+    count: data.items.length,
+    uniqueDishes: uniqueSlugs.size,
+    model: data.model,
+    dimensions: data.dimensions,
+    generatedAt: data.generatedAt,
+  };
+}
+
+export function searchVisualRag(
+  queryVec,
+  { limit = 3, minSimilarity = 0.65, items = null } = {}
+) {
+  if (!Array.isArray(queryVec) || queryVec.length === 0) return [];
+  const sourceItems = Array.isArray(items) ? items : loadVisualRagIndex().items;
+  if (!Array.isArray(sourceItems) || sourceItems.length === 0) return [];
+
+  const maxResults = Math.max(1, Number(limit) || 3);
+  const threshold = Number.isFinite(minSimilarity) ? minSimilarity : 0.65;
+  const bySlug = new Map();
+
+  for (const item of sourceItems) {
+    if (!item || typeof item !== 'object') continue;
+    const slug = String(item.slug || '').trim();
+    if (!slug) continue;
+
+    const vec = Array.isArray(item.embedding) ? item.embedding : item.vector;
+    if (!Array.isArray(vec) || vec.length !== queryVec.length) continue;
+
+    const similarity = cosineSimilarity(queryVec, vec);
+    if (similarity < threshold) continue;
+
+    const key = slug.toLowerCase();
+    const rounded = Math.round(similarity * 10000) / 10000;
+    const angleTag = String(item.angleTag || 'other');
+    const existing = bySlug.get(key);
+    if (!existing) {
+      bySlug.set(key, {
+        slug,
+        nameVi: item.nameVi || slug,
+        similarity: rounded,
+        matchedAngles: 1,
+        bestAngleTag: angleTag,
+      });
+    } else {
+      existing.matchedAngles += 1;
+      if (rounded > existing.similarity) {
+        existing.similarity = rounded;
+        existing.bestAngleTag = angleTag;
+        if (item.nameVi) existing.nameVi = item.nameVi;
+      }
+    }
+  }
+
+  return Array.from(bySlug.values())
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, maxResults);
 }

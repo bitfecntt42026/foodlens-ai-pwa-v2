@@ -1,13 +1,19 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
   SemanticCache,
   cosineSimilarity,
   embedImage,
   embedText,
   getVectorIndexStatus,
+  getVisualRagStatus,
   loadDishEmbeddings,
+  loadVisualRagIndex,
   searchSimilarByVector,
+  searchVisualRag,
 } from '../server/core/embeddings.mjs';
 
 describe('cosineSimilarity', () => {
@@ -117,5 +123,93 @@ describe('embedText & embedImage', () => {
     assert.equal(status.model, 'gemini-embedding-2');
     assert.equal(status.dimensions, 768);
     assert.equal(typeof status.ready, 'boolean');
+  });
+});
+
+describe('searchVisualRag & getVisualRagStatus', () => {
+  it('deduplicates by slug keeping max similarity, counts matchedAngles, and enforces minSimilarity & limit', () => {
+    const items = [
+      { slug: 'pho-bo', nameVi: 'Phở Bò', angleTag: 'top-down', embedding: [0.9, 0.435, 0] },
+      { slug: 'pho-bo', nameVi: 'Phở Bò', angleTag: 'angle-45', embedding: [0.99, 0.141, 0] },
+      { slug: 'pho-bo', nameVi: 'Phở Bò', angleTag: 'close-up', embedding: [0.5, 0.866, 0] }, // below 0.65
+      { slug: 'bun-bo-hue', nameVi: 'Bún Bò Huế', angleTag: 'top-down', embedding: [0.85, 0.526, 0] },
+      { slug: 'mi-quang', nameVi: 'Mì Quảng', angleTag: 'angle-45', embedding: [0.75, 0.661, 0] },
+      { slug: 'banh-mi', nameVi: 'Bánh Mì', angleTag: 'close-up', embedding: [0, 1, 0] }, // 0.0 < 0.65
+    ];
+
+    const results = searchVisualRag([1, 0, 0], { limit: 2, minSimilarity: 0.65, items });
+    assert.equal(results.length, 2);
+    assert.equal(results[0].slug, 'pho-bo');
+    assert.equal(results[0].nameVi, 'Phở Bò');
+    assert.equal(results[0].matchedAngles, 2);
+    assert.equal(results[0].bestAngleTag, 'angle-45');
+    assert.ok(results[0].similarity > 0.98);
+
+    assert.equal(results[1].slug, 'bun-bo-hue');
+    assert.equal(results[1].matchedAngles, 1);
+    assert.equal(results[1].bestAngleTag, 'top-down');
+    assert.ok(results[1].similarity >= 0.65);
+
+    const allAbove = searchVisualRag([1, 0, 0], { limit: 10, minSimilarity: 0.65, items });
+    assert.equal(allAbove.length, 3);
+    assert.deepEqual(allAbove.map((r) => r.slug), ['pho-bo', 'bun-bo-hue', 'mi-quang']);
+  });
+
+  it('reports pending status for placeholder visual-rag-index.json and ready status with uniqueDishes', () => {
+    const data = loadVisualRagIndex();
+    assert.equal(data.model, 'gemini-embedding-2');
+    assert.equal(data.dimensions, 768);
+
+    const status = getVisualRagStatus();
+    assert.equal(typeof status.ready, 'boolean');
+    assert.equal(typeof status.uniqueDishes, 'number');
+    assert.equal(status.model, 'gemini-embedding-2');
+    assert.equal(status.dimensions, 768);
+
+    const tmpFile = path.join(os.tmpdir(), `foodlens-vrag-test-${Date.now()}.json`);
+    try {
+      fs.writeFileSync(
+        tmpFile,
+        JSON.stringify({
+          model: 'gemini-embedding-2',
+          dimensions: 768,
+          generatedAt: '2026-12-25T00:00:00Z',
+          status: 'ready',
+          items: [
+            { slug: 'pho-bo', embedding: [1, 0] },
+            { slug: 'pho-bo', embedding: [0.9, 0.4] },
+            { slug: 'bun-cha', embedding: [0, 1] },
+          ],
+        }),
+        'utf8'
+      );
+      const readyStatus = getVisualRagStatus(tmpFile);
+      assert.equal(readyStatus.ready, true);
+      assert.equal(readyStatus.count, 3);
+      assert.equal(readyStatus.uniqueDishes, 2);
+      assert.equal(readyStatus.generatedAt, '2026-12-25T00:00:00Z');
+    } finally {
+      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+    }
+  });
+
+  it('aborts slow embedImage requests after timeoutMs', async () => {
+    const slowFetch = (_url, init) =>
+      new Promise((_resolve, reject) => {
+        if (init?.signal) {
+          init.signal.addEventListener('abort', () => {
+            reject(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+          });
+        }
+      });
+
+    const started = Date.now();
+    const vec = await embedImage('AAAA', 'image/jpeg', {
+      apiKey: 'test-key',
+      fetchImpl: slowFetch,
+      timeoutMs: 60,
+    });
+    assert.equal(vec, null);
+    assert.ok(Date.now() - started < 500);
   });
 });

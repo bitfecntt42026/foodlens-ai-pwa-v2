@@ -6,7 +6,7 @@ import {
   getDishBySlug,
   searchDishes,
 } from '../../server/core/catalog.mjs';
-import { getVectorIndexStatus } from '../../server/core/embeddings.mjs';
+import { getVectorIndexStatus, getVisualRagStatus } from '../../server/core/embeddings.mjs';
 
 export const handler = async (event) => {
   const method = String(event?.httpMethod || 'GET').toUpperCase();
@@ -23,6 +23,7 @@ export const handler = async (event) => {
       hasApiKey: Boolean(String(process.env.GEMINI_API_KEY || '').trim()),
       catalogCount: getAllDishes().length,
       vectorIndex: getVectorIndexStatus(),
+      visualRag: getVisualRagStatus(),
     });
   }
 

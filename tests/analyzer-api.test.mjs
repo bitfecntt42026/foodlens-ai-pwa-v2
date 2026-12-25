@@ -120,13 +120,13 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  it('GET /api/health returns ok, default model, and 50-dish catalogCount', async () => {
+  it('GET /api/health returns ok, default model, and 100-dish catalogCount', async () => {
     const res = await fetch(`${baseUrl}/api/health`);
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.ok, true);
     assert.equal(body.model, 'gemini-3.5-flash-lite');
-    assert.equal(body.catalogCount, 50);
+    assert.equal(body.catalogCount, 100);
   });
 
   it('GET /api/dishes, /api/dishes/pho-bo, and /api/dishes/nope work correctly', async () => {
@@ -134,7 +134,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     assert.equal(listRes.status, 200);
     const listBody = await listRes.json();
     assert.equal(listBody.ok, true);
-    assert.equal(listBody.count, 50);
+    assert.equal(listBody.count, 100);
 
     const detailRes = await fetch(`${baseUrl}/api/dishes/pho-bo`);
     assert.equal(detailRes.status, 200);

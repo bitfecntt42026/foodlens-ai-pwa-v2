@@ -6,6 +6,7 @@
   node_bundler = "esbuild"
   included_files = ["data/**"]
 
+# API routes
 [[redirects]]
   from = "/api/analyze"
   to = "/.netlify/functions/analyze"
@@ -30,3 +31,34 @@
   from = "/api/health"
   to = "/.netlify/functions/dishes?health=1"
   status = 200
+
+# Block server-only source and config from static CDN
+[[redirects]]
+  from = "/server/*"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/supabase/*"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/scripts/*"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/package.json"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/netlify.toml"
+  to = "/404"
+  status = 404
+  force = true

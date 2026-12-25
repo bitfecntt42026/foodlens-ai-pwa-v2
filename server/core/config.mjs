@@ -2,8 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-export const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
+const __dirname =
+  typeof import.meta?.url === 'string' && import.meta.url
+    ? path.dirname(fileURLToPath(import.meta.url))
+    : null;
+export const PROJECT_ROOT = __dirname ? path.resolve(__dirname, '..', '..') : process.cwd();
 
 let envLoaded = false;
 

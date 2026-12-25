@@ -1,6 +1,8 @@
 import fs from 'node:fs';
+import path from 'node:path';
+import { PROJECT_ROOT } from './config.mjs';
 
-const DATA_URL = new URL('../../data/vn-dishes.json', import.meta.url);
+const DATA_PATH = path.join(PROJECT_ROOT, 'data', 'vn-dishes.json');
 const DEFAULT_NUTRITION_SOURCE = 'Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC';
 
 let cachedDishes = null;
@@ -46,7 +48,7 @@ function jaccard(setA, setB) {
 
 function ensureLoaded() {
   if (cachedDishes) return;
-  const raw = fs.readFileSync(DATA_URL, 'utf8');
+  const raw = fs.readFileSync(DATA_PATH, 'utf8');
   const parsed = JSON.parse(raw);
   cachedDishes = Array.isArray(parsed) ? parsed : [];
   slugMap = new Map();

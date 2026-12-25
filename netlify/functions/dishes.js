@@ -15,7 +15,8 @@ export const handler = async (event) => {
   }
 
   const qs = event?.queryStringParameters || {};
-  if (qs.health === '1') {
+  const rawPath = String(event?.path || '');
+  if (qs.health === '1' || rawPath.endsWith('/api/health')) {
     return jsonResponse(200, {
       ok: true,
       model: resolveServerModel(process.env),
@@ -25,7 +26,6 @@ export const handler = async (event) => {
     });
   }
 
-  const rawPath = String(event?.path || '');
   const match = rawPath.match(/\/(?:api\/dishes|\.netlify\/functions\/dishes)\/([^/?#]+)/);
   if (match && match[1]) {
     const slug = decodeURIComponent(match[1]).trim().toLowerCase();

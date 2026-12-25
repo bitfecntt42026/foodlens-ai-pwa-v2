@@ -1,0 +1,7 @@
+{
+  "model": "gemini-embedding-2",
+  "dimensions": 768,
+  "generatedAt": null,
+  "status": "pending_api_key",
+  "items": []
+}

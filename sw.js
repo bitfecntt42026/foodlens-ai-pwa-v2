@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'foodlens-ai-v2-1';
+const CACHE_NAME = 'foodlens-ai-v2-2';
 const PRECACHE_URLS = [
   './',
   './index.html',

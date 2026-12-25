@@ -1,10 +1,19 @@
 'use strict';
 
-const CACHE_NAME = 'foodlens-ai-v2';
+const CACHE_NAME = 'foodlens-ai-v2-1';
 const PRECACHE_URLS = [
   './',
   './index.html',
   './manifest.json',
+  './public/css/styles.css',
+  './public/js/app.js',
+  './public/js/api.js',
+  './public/js/blur-check.js',
+  './public/js/image-utils.js',
+  './public/js/camera.js',
+  './public/js/history.js',
+  './public/js/renderer.js',
+  './data/vn-dishes.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-192.png',
@@ -45,13 +54,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Strictly bypass Netlify Functions, non-GET, Gemini API, Google APIs, and cross-origin requests.
+  // Strictly bypass /api/*, /.netlify/functions/*, non-GET, and cross-origin requests.
   if (
-    url.pathname.startsWith('/.netlify/functions/') ||
     request.method !== 'GET' ||
-    url.hostname === 'generativelanguage.googleapis.com' ||
-    url.hostname.endsWith('.googleapis.com') ||
-    url.origin !== self.location.origin
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/.netlify/functions/')
   ) {
     return;
   }

@@ -1,0 +1,2101 @@
+[
+  {
+    "slug": "pho-bo",
+    "nameVi": "Phở Bò",
+    "nameEn": "Vietnamese Beef Noodle Soup",
+    "aliases": ["Phở bò tái nạm", "Phở bò Hà Nội", "Beef pho", "Pho bo"],
+    "region": "Miền Bắc, Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "flat-rice",
+    "brothType": "clear-beef",
+    "sampleImage": "./assets/pho-bo.jpg",
+    "description": "Phở bò là biểu tượng ẩm thực Việt Nam với nước dùng trong ngọt thanh ninh từ xương bò cùng quế, hồi, thảo quả và gừng hành nướng. Bánh phở gạo mềm dẹt kết hợp thịt bò thái mỏng, hành lá và rau thơm tạo nên hương vị hài hòa.",
+    "ingredients": [
+      { "name": "Bánh phở tươi", "amount": "160 g" },
+      { "name": "Thịt bò tái nạm", "amount": "100 g" },
+      { "name": "Nước dùng xương bò thảo mộc", "amount": "350 ml" },
+      { "name": "Hành tây, hành lá, ngò rí", "amount": "30 g" },
+      { "name": "Quế, hoa hồi, thảo quả, gừng nướng", "amount": "10 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 180,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Chần sơ xương bò qua nước sôi 5 phút rồi rửa sạch để nước dùng trong, không bị hôi.",
+        "Nướng thơm gừng, hành tây và rang nhẹ quế, hồi, thảo quả rồi cho vào túi lọc thả cùng xương bò ninh nhỏ lửa 3 giờ.",
+        "Nêm nước dùng với muối, đường phèn và nước mắm ngon cho vị ngọt thanh.",
+        "Trụng bánh phở qua nước sôi, xếp thịt bò thái mỏng, hành tây, hành lá lên trên rồi chan nước dùng thật nóng."
+      ],
+      "tips": "Luôn giữ nồi nước dùng sôi lăn tăn và hớt bọt thường xuyên để nước trong vắt."
+    },
+    "allergens": ["Đậu nành", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 tô (~520 g)",
+      "calories": 460,
+      "proteinG": 31,
+      "carbsG": 56,
+      "fatG": 12,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["nuoc-dung-trong", "thao-moc", "thit-bo", "banh-pho", "an-sang"]
+  },
+  {
+    "slug": "pho-ga",
+    "nameVi": "Phở Gà",
+    "nameEn": "Vietnamese Chicken Noodle Soup",
+    "aliases": ["Phở gà ta", "Phở gà Hà Nội", "Chicken pho", "Pho ga"],
+    "region": "Miền Bắc, Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "flat-rice",
+    "brothType": "clear-chicken",
+    "description": "Phở gà có nước dùng trong vàng nhẹ ninh từ xương gà ta, gừng nướng, hành khô và một chút hạt mùi thơm dịu. Thịt gà luộc da vàng giòn xé miếng ăn kèm bánh phở mềm, hành lá và lá chanh thái chỉ đặc trưng.",
+    "ingredients": [
+      { "name": "Bánh phở tươi", "amount": "160 g" },
+      { "name": "Thịt gà ta luộc xé", "amount": "110 g" },
+      { "name": "Nước dùng xương gà", "amount": "350 ml" },
+      { "name": "Hành lá, lá chanh thái chỉ", "amount": "20 g" },
+      { "name": "Gừng nướng, hành khô, hạt mùi", "amount": "10 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 60,
+      "difficulty": "Dễ",
+      "steps": [
+        "Luộc gà ta nguyên con với gừng đập dập và hành nướng ở lửa nhỏ cho da không rách, vớt ra ngâm nước đá rồi lọc thịt.",
+        "Tiếp tục ninh xương gà thêm 40 phút cùng hạt mùi rang, nêm muối, đường phèn và nước mắm.",
+        "Trụng bánh phở cho vào tô, xếp thịt gà xé, hành lá và lá chanh thái chỉ.",
+        "Chan nước dùng nóng hổi, ăn kèm chanh tươi và ớt cắt lát."
+      ],
+      "tips": "Không cho quá nhiều quế hồi như phở bò để giữ trọn vị ngọt thanh tự nhiên của gà ta."
+    },
+    "allergens": ["Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 tô (~500 g)",
+      "calories": 420,
+      "proteinG": 30,
+      "carbsG": 54,
+      "fatG": 9,
+      "fiberG": 2,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["nuoc-dung-trong", "thao-moc", "thit-ga", "banh-pho", "an-sang"]
+  },
+  {
+    "slug": "bun-bo-hue",
+    "nameVi": "Bún Bò Huế",
+    "nameEn": "Hue Spicy Beef Noodle Soup",
+    "aliases": ["Bún bò giò heo", "Bún bò", "Bun bo Hue", "Spicy beef noodle"],
+    "region": "Miền Trung (Huế), Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "round-rice-thick",
+    "brothType": "spicy-lemongrass",
+    "description": "Bún bò Huế nổi bật với sợi bún tròn to, nước dùng thơm nồng mùi sả, mắm ruốc Huế và lớp váng dầu điều sa tế cay ấm. Tô bún đầy đặn với thịt bắp bò, giò heo, chả cua và ăn kèm rau muống chẻ, bắp chuối bào.",
+    "ingredients": [
+      { "name": "Bún tươi sợi to", "amount": "170 g" },
+      { "name": "Thịt bắp bò và chân giò heo", "amount": "120 g" },
+      { "name": "Chả cua hoặc chả lụa", "amount": "40 g" },
+      { "name": "Nước dùng sả mắm ruốc", "amount": "350 ml" },
+      { "name": "Sả đập dập, dầu màu điều, sa tế", "amount": "20 g" },
+      { "name": "Bắp chuối bào, rau muống chẻ", "amount": "50 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 150,
+      "difficulty": "Khó",
+      "steps": [
+        "Chần sạch chân giò và bắp bò, sau đó ninh mềm cùng bó sả đập dập và hành tây.",
+        "Hòa tan mắm ruốc Huế với nước lạnh, để lắng rồi chắt phần nước trong cho vào nồi nước dùng.",
+        "Phi thơm sả băm, tỏi, ớt bột với dầu màu điều để tạo lớp sa tế đỏ cam rồi trút vào nồi, nêm đậm đà.",
+        "Trụng bún sợi to, xếp thịt bò, giò heo, chả cua, hành ngò rồi chan nước dùng sôi."
+      ],
+      "tips": "Luôn lắng cặn mắm ruốc trước khi cho vào nồi để nước dùng thơm nồng mà vẫn trong đẹp."
+    },
+    "allergens": ["Động vật giáp xác (mắm ruốc, chả cua)", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 tô (~580 g)",
+      "calories": 560,
+      "proteinG": 34,
+      "carbsG": 58,
+      "fatG": 21,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["cay-nong", "sa-mam-ruoc", "thit-bo", "bun-nuoc", "hue"]
+  },
+  {
+    "slug": "bun-rieu",
+    "nameVi": "Bún Riêu Cua",
+    "nameEn": "Vietnamese Crab Noodle Soup",
+    "aliases": ["Bún riêu", "Bún riêu cua ốc", "Bun rieu", "Crab paste noodle soup"],
+    "region": "Miền Bắc, Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "round-rice-thin",
+    "brothType": "tomato-crab",
+    "description": "Bún riêu cua mang vị chua thanh dịu từ cà chua và giấm bỗng, quyện cùng gạch cua đồng béo bùi đóng tảng nổi trên mặt tô. Món ăn thường có đậu hũ chiên, huyết, chả lụa và dùng kèm rau sống thái nhỏ với chút mắm tôm.",
+    "ingredients": [
+      { "name": "Bún tươi sợi nhỏ", "amount": "160 g" },
+      { "name": "Cua đồng xay lọc riêu", "amount": "120 g" },
+      { "name": "Cà chua chín", "amount": "80 g" },
+      { "name": "Đậu hũ chiên vàng", "amount": "50 g" },
+      { "name": "Giấm bỗng, mắm tôm, hành phi", "amount": "15 g" },
+      { "name": "Rau muống chẻ, kinh giới, tía tô", "amount": "50 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 45,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Lọc cua đồng lấy nước cốt, đun lửa vừa và khuấy nhẹ một chiều cho thịt cua kết tảng rồi vớt riêng.",
+        "Xào cà chua bổ múi cau với hành khô và gạch cua cho lên màu đỏ cam đẹp mắt.",
+        "Cho cà chua, đậu hũ chiên và giấm bỗng vào nồi nước cua, nêm mắm muối vừa ăn.",
+        "Xếp bún vào tô, đặt tảng riêu cua, hành lá lên trên rồi chan nước dùng nóng."
+      ],
+      "tips": "Hạ nhỏ lửa ngay khi riêu cua bắt đầu nổi để tảng riêu không bị vỡ vụn."
+    },
+    "allergens": ["Động vật giáp xác (cua đồng, mắm tôm)", "Đậu nành"],
+    "nutrition": {
+      "servingLabel": "1 tô (~540 g)",
+      "calories": 470,
+      "proteinG": 26,
+      "carbsG": 55,
+      "fatG": 16,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chua-thanh", "cua-dong", "ca-chua", "bun-nuoc", "dan-da"]
+  },
+  {
+    "slug": "bun-cha",
+    "nameVi": "Bún Chả Hà Nội",
+    "nameEn": "Hanoi Grilled Pork with Vermicelli",
+    "aliases": ["Bún chả", "Bún chả quạt", "Bun cha", "Grilled pork vermicelli"],
+    "region": "Miền Bắc (Hà Nội), Việt Nam",
+    "isVietnamese": true,
+    "category": "dry-noodle",
+    "noodleType": "round-rice-thin",
+    "brothType": "none",
+    "description": "Bún chả Hà Nội gồm chả viên và ba chỉ heo ướp mắm tiêu nướng than hoa thơm lừng, thả ngập trong bát nước chấm chua ngọt ấm có đu đủ cà rốt ngâm giấm. Món ăn kèm bún lá trắng mịn và rổ rau sống tươi mát.",
+    "ingredients": [
+      { "name": "Bún tươi", "amount": "180 g" },
+      { "name": "Thịt ba chỉ và nạc vai heo", "amount": "140 g" },
+      { "name": "Đu đủ xanh và cà rốt tỉa lát", "amount": "40 g" },
+      { "name": "Nước mắm pha chua ngọt ấm", "amount": "150 ml" },
+      { "name": "Xà lách, kinh giới, tía tô, rau mùi", "amount": "60 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 20,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Ướp thịt ba chỉ thái mỏng và thịt băm viên với hành khô, tỏi, nước mắm, nước hàng và tiêu ít nhất 30 phút.",
+        "Nướng thịt trên than hoa đến khi xém cạnh, dậy mùi thơm đặc trưng.",
+        "Pha nước chấm ấm theo tỉ lệ nước lọc, nước mắm, đường, giấm gạo rồi thả đu đủ cà rốt muối chua.",
+        "Cho chả nướng vào bát nước chấm, dọn kèm đĩa bún tươi và rau sống."
+      ],
+      "tips": "Thêm một chút mật ong hoặc nước hàng khi ướp giúp chả lên màu cánh gián đẹp mắt."
+    },
+    "allergens": ["Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 phần (~480 g)",
+      "calories": 540,
+      "proteinG": 29,
+      "carbsG": 58,
+      "fatG": 21,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["thit-nuong", "nuoc-mam-chua-ngot", "bun-kho", "ha-noi", "an-trua"]
+  },
+  {
+    "slug": "bun-thit-nuong",
+    "nameVi": "Bún Thịt Nướng",
+    "nameEn": "Vietnamese Grilled Pork Vermicelli Bowl",
+    "aliases": ["Bún thịt nướng chả giò", "Bun thit nuong", "Grilled pork bun"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "dry-noodle",
+    "noodleType": "round-rice-thin",
+    "brothType": "none",
+    "description": "Bún thịt nướng kiểu Nam Bộ trình bày trong tô lớn gồm bún tươi, rau sống dưa leo thái nhỏ, thịt heo ướp sả nướng thơm, đồ chua, mỡ hành và đậu phộng rang. Khi ăn chan nước mắm tỏi ớt chua ngọt rồi trộn đều.",
+    "ingredients": [
+      { "name": "Bún tươi", "amount": "170 g" },
+      { "name": "Thịt nạc vai heo ướp sả", "amount": "120 g" },
+      { "name": "Xà lách, dưa leo, giá sống, rau thơm", "amount": "80 g" },
+      { "name": "Đồ chua củ cải cà rốt", "amount": "35 g" },
+      { "name": "Đậu phộng rang, mỡ hành", "amount": "20 g" },
+      { "name": "Nước mắm tỏi ớt chua ngọt", "amount": "60 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 15,
+      "difficulty": "Dễ",
+      "steps": [
+        "Ướp thịt heo thái lát với sả băm, tỏi, nước mắm, mật ong, dầu hào và dầu ăn trong 30 phút.",
+        "Nướng thịt trên bếp than hoặc nồi chiên không dầu ở 190°C khoảng 12-15 phút cho vàng thơm.",
+        "Xếp rau sống, dưa leo thái sợi, bún tươi vào tô, đặt thịt nướng, đồ chua, mỡ hành và đậu phộng lên trên.",
+        "Chan nước mắm chua ngọt tỏi ớt khi thưởng thức."
+      ],
+      "tips": "Cho thêm 1 muỗng sữa đặc hoặc mật ong khi ướp để thịt mềm mọng, không bị khô."
+    },
+    "allergens": ["Đậu phộng", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 tô (~470 g)",
+      "calories": 530,
+      "proteinG": 28,
+      "carbsG": 60,
+      "fatG": 19,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["thit-nuong", "bun-kho", "nuoc-mam-chua-ngot", "dau-phong", "mien-nam"]
+  },
+  {
+    "slug": "bun-dau-mam-tom",
+    "nameVi": "Bún Đậu Mắm Tôm",
+    "nameEn": "Vermicelli with Fried Tofu and Fermented Shrimp Paste",
+    "aliases": ["Bún đậu", "Bún đậu thập cẩm", "Bun dau mam tom", "Tofu vermicelli platter"],
+    "region": "Miền Bắc (Hà Nội), Việt Nam",
+    "isVietnamese": true,
+    "category": "dry-noodle",
+    "noodleType": "round-rice-thin",
+    "brothType": "none",
+    "description": "Bún đậu mắm tôm là mẹt ăn dân dã nổi tiếng với bún lá cắt miếng, đậu hũ rán giòn rụm, chả cốm, thịt chân giò luộc và dồi sụn. Linh hồn của món là bát mắm tôm đánh sủi bọt với quất, đường, ớt và chút dầu nóng.",
+    "ingredients": [
+      { "name": "Bún lá cắt miếng", "amount": "170 g" },
+      { "name": "Đậu hũ trắng rán giòn", "amount": "120 g" },
+      { "name": "Thịt chân giò luộc và chả cốm", "amount": "100 g" },
+      { "name": "Mắm tôm pha quất, đường, ớt", "amount": "30 ml" },
+      { "name": "Kinh giới, tía tô, dưa chuột", "amount": "60 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 20,
+      "difficulty": "Dễ",
+      "steps": [
+        "Luộc chín thịt chân giò buộc chặt, để nguội rồi thái lát mỏng.",
+        "Chiên ngập dầu đậu hũ cắt miếng và chả cốm đến khi vỏ vàng giòn, bên trong vẫn mềm.",
+        "Pha mắm tôm với đường, nước cốt quất, chút rượu trắng và dầu sôi, đánh đều đến khi nổi bọt bông.",
+        "Bày bún lá, đậu rán, thịt luộc, chả cốm và rau thơm lên mẹt lót lá chuối."
+      ],
+      "tips": "Rưới 1 thìa dầu nóng vừa chiên đậu vào mắm tôm giúp mắm dậy mùi và dịu vị mặn."
+    },
+    "allergens": ["Đậu nành", "Động vật giáp xác (mắm tôm)"],
+    "nutrition": {
+      "servingLabel": "1 mẹt (~500 g)",
+      "calories": 650,
+      "proteinG": 31,
+      "carbsG": 58,
+      "fatG": 32,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["mam-tom", "dau-hu-chien", "bun-kho", "ha-noi", "dan-da"]
+  },
+  {
+    "slug": "bun-mam",
+    "nameVi": "Bún Mắm Miền Tây",
+    "nameEn": "Mekong Fermented Fish Noodle Soup",
+    "aliases": ["Bún mắm Sóc Trăng", "Bún mắm", "Bun mam", "Fermented fish noodle"],
+    "region": "Miền Tây Nam Bộ, Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "round-rice-thick",
+    "brothType": "fermented-fish",
+    "description": "Bún mắm là đặc sản trứ danh miền Tây với nước dùng nấu từ mắm cá linh, cá sặc lược kỹ cùng sả băm và ngải bún thơm đặc trưng. Tô bún phong phú gồm tôm, mực, cá lóc, heo quay giòn bì, cà tím và rau đắng, bông súng.",
+    "ingredients": [
+      { "name": "Bún tươi sợi to", "amount": "160 g" },
+      { "name": "Tôm, mực, cá lóc và heo quay", "amount": "140 g" },
+      { "name": "Mắm cá linh, cá sặc nấu lược", "amount": "50 g" },
+      { "name": "Cà tím, sả băm, ngải bún", "amount": "60 g" },
+      { "name": "Bông súng, rau đắng, hẹ, giá", "amount": "60 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 50,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Nấu mắm cá linh và cá sặc với nước cho rã thịt, lọc qua rây bỏ xương lấy nước cốt.",
+        "Phi thơm sả băm và ngải bún đập dập rồi đổ nước xương và nước cốt mắm vào nấu sôi, thả cà tím cắt khúc.",
+        "Trụng chín tôm, mực, phi lê cá lóc và chuẩn bị thịt heo quay cắt miếng.",
+        "Cho bún vào tô, xếp hải sản, heo quay, cà tím rồi chan nước lèo nóng, chấm kèm mắm me."
+      ],
+      "tips": "Ngải bún là gia vị then chốt giúp khử mùi tanh và tạo hương thơm chuẩn vị miền Tây."
+    },
+    "allergens": ["Cá", "Động vật giáp xác (tôm)", "Động vật thân mềm (mực)"],
+    "nutrition": {
+      "servingLabel": "1 tô (~580 g)",
+      "calories": 580,
+      "proteinG": 35,
+      "carbsG": 56,
+      "fatG": 23,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["mam-ca", "hai-san", "bun-nuoc", "mien-tay", "dam-da"]
+  },
+  {
+    "slug": "bun-ca",
+    "nameVi": "Bún Cá",
+    "nameEn": "Vietnamese Crispy Fish Noodle Soup",
+    "aliases": ["Bún cá Hải Phòng", "Bún cá rô đồng", "Bun ca", "Fish noodle soup"],
+    "region": "Miền Bắc, Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "round-rice-thin",
+    "brothType": "tomato-crab",
+    "description": "Bún cá hấp dẫn với miếng cá chiên vàng giòn rụm bên ngoài, mềm ngọt bên trong, kết hợp chả cá dai thơm và rau cần hoặc dọc mùng giòn mát. Nước dùng ninh từ xương cá cùng cà chua, dứa và thì là tạo vị chua ngọt thanh nhẹ.",
+    "ingredients": [
+      { "name": "Bún tươi", "amount": "160 g" },
+      { "name": "Phi lê cá rô phi hoặc cá trắm chiên giòn", "amount": "110 g" },
+      { "name": "Chả cá thác lác", "amount": "40 g" },
+      { "name": "Cà chua, dứa, thì là, hành lá", "amount": "70 g" },
+      { "name": "Rau cần nước hoặc dọc mùng", "amount": "50 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 45,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Lọc phi lê cá ướp chút nghệ, muối tiêu rồi chiên vàng giòn; phần xương cá đem ninh lấy nước dùng trong.",
+        "Xào cà chua và dứa cho mềm rồi thả vào nồi nước dùng xương cá, nêm chua ngọt thanh nhẹ.",
+        "Chần nhanh rau cần hoặc dọc mùng cùng bún tươi cho vào tô.",
+        "Xếp cá chiên, chả cá, hành lá, thì là rồi chan nước dùng sôi."
+      ],
+      "tips": "Áo một lớp bột năng thật mỏng trước khi chiên giúp cá giữ độ giòn lâu khi chan nước dùng."
+    },
+    "allergens": ["Cá"],
+    "nutrition": {
+      "servingLabel": "1 tô (~530 g)",
+      "calories": 480,
+      "proteinG": 29,
+      "carbsG": 55,
+      "fatG": 15,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chua-thanh", "ca-chien", "ca-chua", "bun-nuoc", "thi-la"]
+  },
+  {
+    "slug": "bun-oc",
+    "nameVi": "Bún Ốc Hà Nội",
+    "nameEn": "Hanoi Snail Noodle Soup",
+    "aliases": ["Bún ốc", "Bún ốc nóng", "Bun oc", "Vietnamese snail noodle"],
+    "region": "Miền Bắc (Hà Nội), Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "round-rice-thin",
+    "brothType": "tomato-crab",
+    "description": "Bún ốc Hà Nội gây thương nhớ với thịt ốc nhồi hoặc ốc vặn giòn sần sật, nước dùng trong vị chua dịu từ giấm bỗng và cà chua xào. Thêm chút ớt chưng cay nồng, tía tô và đậu phụ rán làm tròn vị thanh tao.",
+    "ingredients": [
+      { "name": "Bún tươi sợi nhỏ", "amount": "160 g" },
+      { "name": "Thịt ốc nhồi hoặc ốc mít", "amount": "100 g" },
+      { "name": "Cà chua, giấm bỗng", "amount": "90 g" },
+      { "name": "Đậu hũ chiên vàng", "amount": "40 g" },
+      { "name": "Tía tô, hành lá, ớt chưng", "amount": "30 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 35,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Ngâm ốc nước vo gạo có ớt cho sạch nhớt, luộc sơ với sả lá chanh rồi khêu lấy thịt và giữ lại nước luộc lắng trong.",
+        "Xào nhanh thịt ốc với hành khô cho săn giòn, không xào lâu để tránh dai.",
+        "Xào cà chua rồi đổ nước luộc ốc và nước xương vào nấu, thêm giấm bỗng và nêm vừa ăn.",
+        "Xếp bún, ốc, đậu rán, hành lá, tía tô vào tô và chan nước dùng nóng kèm ớt chưng."
+      ],
+      "tips": "Giấm bỗng nếp là bí quyết tạo mùi thơm dịu và vị chua thanh không gắt."
+    },
+    "allergens": ["Động vật thân mềm (ốc)", "Đậu nành", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 tô (~500 g)",
+      "calories": 410,
+      "proteinG": 23,
+      "carbsG": 54,
+      "fatG": 10,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chua-thanh", "oc", "ca-chua", "bun-nuoc", "ha-noi"]
+  },
+  {
+    "slug": "hu-tieu-nam-vang",
+    "nameVi": "Hủ Tiếu Nam Vang",
+    "nameEn": "Phnom Penh Style Pork & Prawn Noodle Soup",
+    "aliases": ["Hủ tiếu", "Hủ tiếu Nam Vang khô", "Hu tieu Nam Vang", "Pork prawn clear noodle"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "chewy-rice",
+    "brothType": "clear-pork",
+    "description": "Hủ tiếu Nam Vang có sợi hủ tiếu dai nhẹ, nước dùng trong vắt ngọt sâu từ xương ống heo, mực khô nướng và tôm khô. Tô hủ tiếu đầy đặn với thịt bằm, gan heo, tôm luộc, trứng cút, hành phi và cần tàu thơm nức.",
+    "ingredients": [
+      { "name": "Sợi hủ tiếu dai", "amount": "150 g" },
+      { "name": "Thịt heo bằm, thịt nạc lát và gan heo", "amount": "90 g" },
+      { "name": "Tôm tươi và trứng cút", "amount": "60 g" },
+      { "name": "Nước dùng xương heo, tôm khô, mực nướng", "amount": "350 ml" },
+      { "name": "Cần tàu, hẹ, giá, tỏi phi", "amount": "40 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 120,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Ninh xương ống heo với củ cải trắng, hành tây, mực khô nướng và tôm khô trong 2 giờ để nước dùng ngọt thanh.",
+        "Xào chín thịt heo bằm với tỏi phi, luộc chín tôm tươi, gan heo và trứng cút.",
+        "Trụng sợi hủ tiếu qua nước sôi rồi trộn nhẹ chút dầu tỏi phi cho sợi tơi bóng.",
+        "Xếp các loại nhân, cần tàu, hẹ lên tô rồi chan nước dùng sôi nóng."
+      ],
+      "tips": "Thêm một ít củ cải trắng và xá bấu (củ cải muối) giúp nước dùng có hậu ngọt đậm đà chuẩn Sài Gòn."
+    },
+    "allergens": ["Động vật giáp xác (tôm)", "Động vật thân mềm (mực)", "Trứng"],
+    "nutrition": {
+      "servingLabel": "1 tô (~530 g)",
+      "calories": 490,
+      "proteinG": 30,
+      "carbsG": 58,
+      "fatG": 14,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["nuoc-dung-trong", "thit-heo", "hai-san", "hu-tieu", "mien-nam"]
+  },
+  {
+    "slug": "hu-tieu-my-tho",
+    "nameVi": "Hủ Tiếu Mỹ Tho",
+    "nameEn": "My Tho Rice Noodle Soup",
+    "aliases": ["Hủ tiếu Mỹ Tho", "Hu tieu My Tho", "My Tho noodle soup"],
+    "region": "Miền Tây (Tiền Giang), Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "chewy-rice",
+    "brothType": "clear-pork",
+    "description": "Hủ tiếu Mỹ Tho đặc trưng bởi sợi hủ tiếu gạo Gò Cát nhỏ, hơi giòn dai và có vị chua nhẹ tự nhiên khi trụng. Nước lèo xương heo hầm khô mực ngọt thanh, ăn kèm thịt xá xíu, sườn non, tôm, giá hẹ và hành phi giòn.",
+    "ingredients": [
+      { "name": "Sợi hủ tiếu Mỹ Tho", "amount": "150 g" },
+      { "name": "Thịt nạc heo, sườn non và tôm", "amount": "110 g" },
+      { "name": "Nước dùng xương heo khô mực", "amount": "350 ml" },
+      { "name": "Hẹ, giá đỗ, xà lách", "amount": "45 g" },
+      { "name": "Tỏi phi, tóp mỡ", "amount": "15 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 100,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Ninh xương heo và sườn non với khô mực nướng, tôm khô và củ sắn cho nước lèo trong ngọt.",
+        "Luộc chín tôm tươi và thịt nạc heo rồi thái lát vừa ăn.",
+        "Trụng sợi hủ tiếu Mỹ Tho vừa chín tới để giữ độ dai giòn đặc trưng.",
+        "Xếp thịt, sườn, tôm, tóp mỡ, tỏi phi, hẹ vào tô rồi chan nước lèo nóng."
+      ],
+      "tips": "Không trụng sợi hủ tiếu Mỹ Tho quá lâu để sợi giữ được độ dai sần sật chuẩn gốc."
+    },
+    "allergens": ["Động vật giáp xác (tôm)", "Động vật thân mềm (mực)"],
+    "nutrition": {
+      "servingLabel": "1 tô (~510 g)",
+      "calories": 470,
+      "proteinG": 28,
+      "carbsG": 57,
+      "fatG": 13,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["nuoc-dung-trong", "hu-tieu", "thit-heo", "mien-tay", "an-sang"]
+  },
+  {
+    "slug": "banh-canh-cua",
+    "nameVi": "Bánh Canh Cua",
+    "nameEn": "Vietnamese Thick Noodle Soup with Crab",
+    "aliases": ["Bánh canh cua Sài Gòn", "Bánh canh", "Banh canh cua", "Crab tapioca noodle"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "thick-tapioca-rice",
+    "brothType": "thick-crab",
+    "description": "Bánh canh cua hấp dẫn với sợi bánh canh bột lọc pha gạo trắng trong, dai mềm hòa quyện trong nước dùng sánh nhẹ màu đỏ cam từ gạch cua và dầu điều. Tô bánh canh đầy ắp thịt cua gỡ, tôm, chả cua, trứng cút và ăn kèm bánh quẩy.",
+    "ingredients": [
+      { "name": "Sợi bánh canh bột lọc", "amount": "170 g" },
+      { "name": "Thịt cua biển gỡ và chả cua", "amount": "90 g" },
+      { "name": "Tôm tươi, thịt giò heo, trứng cút", "amount": "80 g" },
+      { "name": "Nước dùng sánh bột năng và dầu điều", "amount": "350 ml" },
+      { "name": "Hành lá, ngò rí, tiêu xay", "amount": "20 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 60,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Ninh xương heo lấy nước dùng, xào thơm gạch cua với dầu màu điều rồi cho vào nồi.",
+        "Hòa bột năng với nước lạnh, đổ từ từ vào nồi đang sôi và khuấy đều để tạo độ sánh nhẹ.",
+        "Thả sợi bánh canh, chả cua, tôm và trứng cút vào nấu sôi nhẹ cho thấm vị.",
+        "Múc ra tô, phủ thịt cua gỡ, hành ngò và rắc tiêu xay, ăn kèm muối ớt xanh."
+      ],
+      "tips": "Chỉ tạo độ sánh vừa phải để nước dùng bám đều sợi bánh canh mà không bị đặc vón."
+    },
+    "allergens": ["Động vật giáp xác (cua, tôm)", "Trứng"],
+    "nutrition": {
+      "servingLabel": "1 tô (~540 g)",
+      "calories": 510,
+      "proteinG": 27,
+      "carbsG": 64,
+      "fatG": 15,
+      "fiberG": 2,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["nuoc-sanh", "cua-bien", "hai-san", "banh-canh", "mien-nam"]
+  },
+  {
+    "slug": "mi-quang",
+    "nameVi": "Mì Quảng",
+    "nameEn": "Quang Nam Turmeric Noodle",
+    "aliases": ["Mì Quảng tôm thịt", "Mì Quảng gà", "Mi Quang", "Turmeric flat noodle"],
+    "region": "Miền Trung (Quảng Nam), Việt Nam",
+    "isVietnamese": true,
+    "category": "noodle-soup",
+    "noodleType": "turmeric-flat",
+    "brothType": "minimal-rich",
+    "description": "Mì Quảng đặc trưng bởi sợi mì gạo tráng dày màu vàng nghệ, chan lượng nước nhưn xâm xấp nhưng vô cùng đậm đà từ tôm, thịt heo hoặc gà kho nén. Khi ăn không thể thiếu bánh tráng mè nướng bẻ giòn, đậu phộng rang và rau sống búp chuối.",
+    "ingredients": [
+      { "name": "Sợi mì Quảng vàng nghệ", "amount": "170 g" },
+      { "name": "Tôm tươi, thịt ba chỉ và trứng cút", "amount": "120 g" },
+      { "name": "Nước nhưn đậm đặc dầu phộng củ nén", "amount": "150 ml" },
+      { "name": "Bánh tráng mè nướng và đậu phộng rang", "amount": "35 g" },
+      { "name": "Bắp chuối, cải con, rau thơm", "amount": "60 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 40,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Ướp thịt ba chỉ và tôm với củ nén giã nhỏ, nghệ tươi, nước mắm, tiêu và đường.",
+        "Phi thơm củ nén với dầu phộng, xào săn thịt tôm rồi đổ nước xâm xấp hầm nhỏ lửa tạo nước nhưn đậm đà.",
+        "Xếp rau sống xuống đáy tô, cho sợi mì Quảng lên trên, gắp nhân tôm thịt và trứng cút.",
+        "Chan nước nhưn xâm xấp mặt mì, rắc đậu phộng rang, hành lá và bẻ bánh tráng nướng ăn kèm."
+      ],
+      "tips": "Dùng dầu phộng và củ nén là bí quyết tạo hương thơm chuẩn vị Quảng Nam."
+    },
+    "allergens": ["Đậu phộng", "Động vật giáp xác (tôm)", "Trứng", "Mè"],
+    "nutrition": {
+      "servingLabel": "1 tô (~480 g)",
+      "calories": 550,
+      "proteinG": 29,
+      "carbsG": 60,
+      "fatG": 21,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["nuoc-xam-xap", "nghe", "dau-phong", "mien-trung", "banh-trang"]
+  },
+  {
+    "slug": "cao-lau",
+    "nameVi": "Cao Lầu Hội An",
+    "nameEn": "Hoi An Cao Lau Noodles",
+    "aliases": ["Cao lầu", "Cao lau", "Hoi An pork noodle"],
+    "region": "Miền Trung (Hội An), Việt Nam",
+    "isVietnamese": true,
+    "category": "dry-noodle",
+    "noodleType": "ash-thick",
+    "brothType": "minimal-rich",
+    "description": "Cao lầu Hội An có sợi mì dày màu vàng sậm, dai sần sật nhờ ngâm nước tro củi truyền thống. Tô cao lầu ăn kèm thịt heo xá xíu rim ngũ vị hương, da heo chiên giòn vuông, rau sống Trà Quế và chan ít nước sốt xá xíu đậm đà.",
+    "ingredients": [
+      { "name": "Sợi mì cao lầu", "amount": "170 g" },
+      { "name": "Thịt heo xá xíu ngũ vị", "amount": "110 g" },
+      { "name": "Nước sốt rim xá xíu", "amount": "90 ml" },
+      { "name": "Bánh cao lầu chiên giòn (tóp mì)", "amount": "25 g" },
+      { "name": "Rau đắng, cải con, giá trụng", "amount": "60 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 45,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Ướp thịt nạc vai heo với ngũ vị hương, nước tương, tỏi băm, đường và dầu điều trong 30 phút.",
+        "Áp chảo thịt cho xém vàng rồi rim nhỏ lửa với nước lọc cho thịt mềm thấm, giữ lại phần nước sốt sệt.",
+        "Trụng sơ giá và sợi mì cao lầu cho mềm nóng, xếp lên lớp rau sống Trà Quế.",
+        "Thái lát thịt xá xíu đặt lên trên, chan nước sốt xá xíu và rắc bánh chiên giòn."
+      ],
+      "tips": "Chan vừa đủ nước sốt xá xíu xâm xấp đáy tô để sợi mì thấm đậm mà không bị loãng."
+    },
+    "allergens": ["Đậu nành (nước tương)"],
+    "nutrition": {
+      "servingLabel": "1 tô (~460 g)",
+      "calories": 520,
+      "proteinG": 27,
+      "carbsG": 62,
+      "fatG": 18,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["nuoc-xam-xap", "xa-xiu", "ngu-vi-huong", "hoi-an", "mien-trung"]
+  },
+  {
+    "slug": "com-tam",
+    "nameVi": "Cơm Tấm Sườn Bì Chả",
+    "nameEn": "Vietnamese Broken Rice with Grilled Pork Chop",
+    "aliases": ["Cơm tấm", "Cơm tấm sườn", "Cơm sườn bì chả", "Com tam", "Broken rice"],
+    "region": "Miền Nam (Sài Gòn), Việt Nam",
+    "isVietnamese": true,
+    "category": "rice",
+    "noodleType": "none",
+    "brothType": "none",
+    "sampleImage": "./assets/com-tam.jpg",
+    "description": "Cơm tấm Sài Gòn nấu từ hạt gạo tấm tơi xốp, ăn kèm sườn cốt lết nướng than thơm lừng, bì heo trộn thính, chả trứng hấp và mỡ hành béo ngậy. Nước mắm kẹo chua ngọt tỏi ớt cùng đồ chua dưa leo giúp cân bằng trọn vẹn hương vị.",
+    "ingredients": [
+      { "name": "Cơm gạo tấm nấu chín", "amount": "220 g" },
+      { "name": "Sườn cốt lết nướng", "amount": "130 g" },
+      { "name": "Bì heo thính và chả trứng hấp", "amount": "70 g" },
+      { "name": "Mỡ hành, đồ chua, dưa leo, cà chua", "amount": "60 g" },
+      { "name": "Nước mắm kẹo tỏi ớt", "amount": "45 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 30,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Dần mềm sườn cốt lết, ướp với sả băm, tỏi, mật ong, nước mắm, dầu hào và chút sữa đặc ít nhất 1 giờ.",
+        "Nấu gạo tấm với lượng nước vừa phải để hạt cơm tơi khô, không bị nhão.",
+        "Nướng sườn trên lửa than đến khi xém cạnh vàng ươm và hấp chín chả trứng thịt bằm.",
+        "Đơm cơm tấm ra đĩa, xếp sườn nướng, bì, chả trứng, rưới mỡ hành và dọn kèm nước mắm kẹo."
+      ],
+      "tips": "Pha nước mắm theo tỉ lệ 1 mắm : 1 đường : 1 nước nấu sôi để nguội sẽ có độ sánh kẹo chuẩn cơm tấm."
+    },
+    "allergens": ["Trứng", "Cá (nước mắm)", "Đậu nành"],
+    "nutrition": {
+      "servingLabel": "1 đĩa (~520 g)",
+      "calories": 680,
+      "proteinG": 36,
+      "carbsG": 74,
+      "fatG": 26,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["com", "thit-nuong", "mo-hanh", "sai-gon", "an-trua"]
+  },
+  {
+    "slug": "com-ga-hoi-an",
+    "nameVi": "Cơm Gà Hội An",
+    "nameEn": "Hoi An Chicken Rice",
+    "aliases": ["Cơm gà", "Cơm gà xé phay", "Com ga Hoi An", "Vietnamese chicken rice"],
+    "region": "Miền Trung (Hội An), Việt Nam",
+    "isVietnamese": true,
+    "category": "rice",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Cơm gà Hội An nổi bật với hạt cơm vàng óng nấu từ nước luộc gà và bột nghệ, dẻo thơm mà không ngán. Gà ta xé phay trộn hành tây, rau răm, tiêu chanh ăn kèm gỏi đu đủ bào và chén canh lòng gà nấu gừng nóng hổi.",
+    "ingredients": [
+      { "name": "Cơm nấu nước luộc gà và nghệ", "amount": "210 g" },
+      { "name": "Thịt gà ta luộc xé phay", "amount": "120 g" },
+      { "name": "Hành tây bào, rau răm, đu đủ chua ngọt", "amount": "60 g" },
+      { "name": "Tương ớt Hội An và nước mắm gừng", "amount": "30 ml" },
+      { "name": "Hành phi, tiêu xay", "amount": "10 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 45,
+      "difficulty": "Dễ",
+      "steps": [
+        "Luộc chín gà ta với hành tím và gừng, vớt gà ra để nguội rồi xé phay vừa ăn.",
+        "Vo gạo tẻ ngon, xào sơ với tỏi và chút mỡ gà, bột nghệ rồi nấu chín bằng nước luộc gà.",
+        "Trộn thịt gà xé với hành tây thái mỏng, rau răm, muối tiêu và nước cốt chanh.",
+        "Ép cơm ra đĩa, xếp gỏi gà xé phay bên cạnh và dùng kèm tương ớt Hội An."
+      ],
+      "tips": "Ngâm hành tây trong nước đá pha chút giấm đường trước khi trộn giúp hành giòn và hết hăng."
+    },
+    "allergens": ["Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 đĩa (~430 g)",
+      "calories": 560,
+      "proteinG": 32,
+      "carbsG": 68,
+      "fatG": 17,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["com", "thit-ga", "nghe", "hoi-an", "mien-trung"]
+  },
+  {
+    "slug": "com-chien-duong-chau",
+    "nameVi": "Cơm Chiên Dương Châu",
+    "nameEn": "Yangzhou Fried Rice",
+    "aliases": ["Cơm rang Dương Châu", "Cơm chiên thập cẩm", "Com chien Duong Chau", "Fried rice"],
+    "region": "Phổ biến toàn quốc (gốc Hoa - Việt)",
+    "isVietnamese": true,
+    "category": "rice",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Cơm chiên Dương Châu bắt mắt với từng hạt cơm tơi vàng óng phủ trứng, điểm xuyết sắc đỏ cam của lạp xưởng, tôm, cà rốt và xanh tươi của đậu Hà Lan. Món ăn thơm mùi hành tỏi phi, đậm đà và cực kỳ dễ ăn.",
+    "ingredients": [
+      { "name": "Cơm nguội hạt tơi", "amount": "220 g" },
+      { "name": "Lạp xưởng, chả lụa và tôm cắt hạt lựu", "amount": "90 g" },
+      { "name": "Trứng gà", "amount": "55 g" },
+      { "name": "Cà rốt, đậu Hà Lan, bắp ngọt", "amount": "60 g" },
+      { "name": "Hành lá, tỏi băm, nước tương", "amount": "20 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 15,
+      "cookMinutes": 15,
+      "difficulty": "Dễ",
+      "steps": [
+        "Đánh tan lòng đỏ trứng trộn đều với cơm nguội và chút muối để hạt cơm lên màu vàng đều khi chiên.",
+        "Luộc sơ cà rốt, đậu Hà Lan cắt hạt lựu; xào chín tôm và lạp xưởng rồi để riêng.",
+        "Phi thơm tỏi, cho cơm vào chảo lửa lớn đảo liên tục đến khi hạt cơm săn và nhảy lách tách.",
+        "Trút nhân thập cẩm và hành lá vào đảo đều, nêm nước tương và tiêu xay rồi tắt bếp."
+      ],
+      "tips": "Dùng cơm nấu từ hôm trước để tủ lạnh giúp hạt cơm ráo nước và tơi hoàn hảo."
+    },
+    "allergens": ["Trứng", "Động vật giáp xác (tôm)", "Đậu nành"],
+    "nutrition": {
+      "servingLabel": "1 đĩa (~440 g)",
+      "calories": 620,
+      "proteinG": 24,
+      "carbsG": 78,
+      "fatG": 23,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["com", "chien-xao", "trung", "lap-xuong", "nhanh-gon"]
+  },
+  {
+    "slug": "com-nieu",
+    "nameVi": "Cơm Niêu",
+    "nameEn": "Vietnamese Claypot Rice",
+    "aliases": ["Cơm niêu đập", "Cơm niêu cá kho", "Com nieu", "Claypot rice"],
+    "region": "Miền Bắc & Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "rice",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Cơm niêu được nấu trong niêu đất nung giúp hạt cơm dẻo thơm ở giữa và có lớp cháy giòn vàng ruộm bám quanh đáy niêu. Thường được dùng kèm món kho mặn như cá kho tộ, thịt kho tiêu và canh rau tập tàng dân dã.",
+    "ingredients": [
+      { "name": "Gạo tẻ thơm nấu niêu đất", "amount": "220 g" },
+      { "name": "Thịt kho tiêu hoặc cá kho kèm", "amount": "110 g" },
+      { "name": "Mỡ hành và tóp mỡ", "amount": "20 g" },
+      { "name": "Rau luộc thập cẩm và kho quẹt", "amount": "80 g" },
+      { "name": "Canh rau cải hoặc canh cua", "amount": "150 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 15,
+      "cookMinutes": 35,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Vo sạch gạo tẻ thơm, cho vào niêu đất đã tráng lớp dầu mỏng cùng lượng nước vừa đủ.",
+        "Nấu lửa vừa đến khi cạn mặt thì hạ lửa nhỏ, đậy nắp ủ chín mềm trong 15 phút.",
+        "Xoay đều niêu trên lửa nhỏ thêm 5 phút để tạo lớp cơm cháy vàng giòn thơm lừng dưới đáy.",
+        "Phết mỡ hành lên mặt cơm cháy, dọn ăn nóng kèm món kho và rau luộc."
+      ],
+      "tips": "Phết một lớp dầu ăn mỏng quanh lòng niêu giúp lấy mảng cơm cháy nguyên vẹn, không bị khét."
+    },
+    "allergens": ["Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 phần (~480 g)",
+      "calories": 590,
+      "proteinG": 26,
+      "carbsG": 80,
+      "fatG": 18,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["com", "com-chay", "truyen-thong", "gia-dinh", "mon-kho"]
+  },
+  {
+    "slug": "banh-mi",
+    "nameVi": "Bánh Mì Thịt Thập Cẩm",
+    "nameEn": "Vietnamese Banh Mi Sandwich",
+    "aliases": ["Bánh mì", "Bánh mì Sài Gòn", "Bánh mì pate thịt nguội", "Banh mi"],
+    "region": "Phổ biến toàn quốc (Sài Gòn), Việt Nam",
+    "isVietnamese": true,
+    "category": "banh-mi",
+    "noodleType": "none",
+    "brothType": "none",
+    "sampleImage": "./assets/banh-mi.jpg",
+    "description": "Bánh mì Việt Nam nổi tiếng thế giới với lớp vỏ giòn rụm, ruột xốp nhẹ kẹp pate gan béo ngậy, bơ trứng gà, thịt nguội, chả lụa và thịt nướng. Đồ chua củ cải cà rốt, dưa leo, ngò rí và nước sốt xì dầu ớt tươi tạo nên tổng thể bùng vị.",
+    "ingredients": [
+      { "name": "Ổ bánh mì giòn", "amount": "100 g" },
+      { "name": "Pate gan và bơ trứng gà", "amount": "35 g" },
+      { "name": "Thịt nguội, chả lụa, thịt xá xíu", "amount": "85 g" },
+      { "name": "Đồ chua củ cải cà rốt, dưa leo", "amount": "45 g" },
+      { "name": "Ngò rí, ớt tươi, nước tương", "amount": "15 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 10,
+      "cookMinutes": 5,
+      "difficulty": "Dễ",
+      "steps": [
+        "Nướng lại ổ bánh mì 2-3 phút cho vỏ nóng giòn rồi xẻ dọc một bên.",
+        "Phết đều lớp pate gan và bơ trứng gà vào hai mặt ruột bánh.",
+        "Xếp lần lượt thịt nguội, chả lụa, thịt xá xíu, dưa leo, đồ chua và ngò rí.",
+        "Chan thêm ít nước sốt thịt kho hoặc nước tương, vài lát ớt tươi rồi thưởng thức ngay."
+      ],
+      "tips": "Vắt ráo nước đồ chua trước khi kẹp để vỏ bánh mì giữ độ giòn lâu."
+    },
+    "allergens": ["Gluten (lúa mì)", "Trứng", "Đậu nành"],
+    "nutrition": {
+      "servingLabel": "1 ổ (~280 g)",
+      "calories": 470,
+      "proteinG": 21,
+      "carbsG": 54,
+      "fatG": 19,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["banh-mi", "an-sang", "duong-pho", "pate", "nhanh-gon"]
+  },
+  {
+    "slug": "banh-xeo",
+    "nameVi": "Bánh Xèo",
+    "nameEn": "Vietnamese Crispy Sizzling Crepe",
+    "aliases": ["Bánh xèo miền Tây", "Bánh xèo tôm thịt", "Banh xeo", "Crispy savory crepe"],
+    "region": "Miền Trung & Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "pancake-cake",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Bánh xèo có lớp vỏ bột gạo pha nước cốt dừa và bột nghệ tráng mỏng vàng ươm, giòn rụm quanh viền. Nhân bánh gồm tôm tươi, thịt ba chỉ, đậu xanh hấp và giá đỗ, cuốn trong rau cải xanh, rau rừng chấm nước mắm chua ngọt.",
+    "ingredients": [
+      { "name": "Bột gạo pha nước cốt dừa, nghệ", "amount": "120 g" },
+      { "name": "Tôm tươi và thịt ba chỉ", "amount": "100 g" },
+      { "name": "Giá đỗ và đậu xanh hấp chín", "amount": "60 g" },
+      { "name": "Rau cải xanh, xà lách, rau thơm", "amount": "80 g" },
+      { "name": "Nước mắm chua ngọt tỏi ớt", "amount": "50 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 20,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Khuấy đều bột gạo, nước cốt dừa, bột nghệ, chút bia hoặc nước có ga và hành lá thái nhỏ, để bột nghỉ 20 phút.",
+        "Xào sơ tôm và thịt ba chỉ trên chảo nóng rồi múc bột tráng thật mỏng quanh lòng chảo.",
+        "Rải giá đỗ, đậu xanh hấp lên một nửa mặt bánh, đậy nắp 2 phút rồi mở nắp rán lửa vừa đến khi vỏ giòn rụm.",
+        "Gập đôi bánh ra đĩa, ăn nóng cuốn rau sống chấm nước mắm chua ngọt."
+      ],
+      "tips": "Thêm 2-3 muỗng bia vào bột giúp vỏ bánh xèo giòn xốp và lâu ỉu hơn."
+    },
+    "allergens": ["Động vật giáp xác (tôm)", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 cái lớn (~360 g)",
+      "calories": 520,
+      "proteinG": 23,
+      "carbsG": 52,
+      "fatG": 24,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chien-gion", "cuon-rau", "tom-thit", "nghe", "mien-nam"]
+  },
+  {
+    "slug": "banh-cuon",
+    "nameVi": "Bánh Cuốn Nóng",
+    "nameEn": "Vietnamese Steamed Rice Rolls",
+    "aliases": ["Bánh cuốn", "Bánh cuốn nhân thịt", "Banh cuon", "Steamed rice roll"],
+    "region": "Miền Bắc, Việt Nam",
+    "isVietnamese": true,
+    "category": "pancake-cake",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Bánh cuốn nóng có lớp vỏ bột gạo tráng hơi mỏng tang, trắng mịn và mềm mượt, cuộn bên trong nhân thịt heo băm xào mộc nhĩ nấm hương. Món ăn rắc đầy hành phi thơm giòn, dùng kèm chả lụa và nước mắm pha ấm nhẹ vị cà cuống.",
+    "ingredients": [
+      { "name": "Bột gạo pha bột năng tráng mỏng", "amount": "150 g" },
+      { "name": "Thịt heo băm, mộc nhĩ, nấm hương", "amount": "90 g" },
+      { "name": "Chả lụa", "amount": "50 g" },
+      { "name": "Hành phi giòn, rau mùi", "amount": "20 g" },
+      { "name": "Nước mắm chua ngọt pha ấm", "amount": "60 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 25,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Ngâm nở và băm nhỏ mộc nhĩ, nấm hương rồi xào chín cùng thịt heo băm, hành tím và tiêu.",
+        "Pha bột gạo với bột năng, nước và chút dầu ăn, để bột nghỉ ít nhất 30 phút.",
+        "Tráng lớp bột thật mỏng trên chảo chống dính hoặc khuôn vải hấp 30 giây cho chín trong.",
+        "Lấy bánh ra đĩa, cho nhân thịt mộc nhĩ vào cuốn tròn, cắt miếng, rắc hành phi và ăn kèm chả lụa."
+      ],
+      "tips": "Pha tỉ lệ khoảng 80% bột gạo và 20% bột năng giúp vỏ bánh mềm mịn mà không bị rách."
+    },
+    "allergens": ["Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 đĩa (~350 g)",
+      "calories": 390,
+      "proteinG": 19,
+      "carbsG": 52,
+      "fatG": 12,
+      "fiberG": 2,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["hap", "an-sang", "bot-gao", "hanh-phi", "mien-bac"]
+  },
+  {
+    "slug": "banh-khot",
+    "nameVi": "Bánh Khọt Vũng Tàu",
+    "nameEn": "Vietnamese Mini Savory Pancakes",
+    "aliases": ["Bánh khọt", "Bánh khọt tôm", "Banh khot", "Mini crispy pancake"],
+    "region": "Miền Nam (Vũng Tàu), Việt Nam",
+    "isVietnamese": true,
+    "category": "pancake-cake",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Bánh khọt là những chiếc bánh tròn nhỏ xinh đổ trong khuôn gang, vỏ ngoài giòn rụm nhờ nước cốt dừa và bột gạo. Trên mặt bánh đặt con tôm tươi đỏ au, rắc tôm cháy cùng mỡ hành, cuốn cải bẹ xanh chấm nước mắm đồ chua.",
+    "ingredients": [
+      { "name": "Bột gạo pha nước cốt dừa", "amount": "120 g" },
+      { "name": "Tôm tươi bóc vỏ", "amount": "90 g" },
+      { "name": "Mỡ hành và tôm cháy", "amount": "25 g" },
+      { "name": "Rau cải xanh, xà lách, rau thơm", "amount": "70 g" },
+      { "name": "Nước mắm chua ngọt và đồ chua đu đủ", "amount": "50 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 20,
+      "difficulty": "Dễ",
+      "steps": [
+        "Trộn bột gạo, bột nghệ nhẹ, nước cốt dừa và cơm nguội xay nhuyễn để bánh giòn ngoài mềm trong.",
+        "Làm nóng khuôn bánh khọt, quét dầu ăn rồi đổ bột đầy 2/3 khuôn.",
+        "Đặt tôm tươi lên giữa mỗi bánh, đậy nắp nấu 3 phút rồi mở nắp chiên thêm cho viền giòn vàng.",
+        "Gắp bánh ra đĩa, phết mỡ hành, rắc tôm cháy và cuốn rau sống chấm nước mắm."
+      ],
+      "tips": "Xay thêm một chút cơm nguội vào bột là bí quyết làm vỏ bánh khọt giòn rụm đúng kiểu Vũng Tàu."
+    },
+    "allergens": ["Động vật giáp xác (tôm)", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 đĩa 8 cái (~340 g)",
+      "calories": 480,
+      "proteinG": 20,
+      "carbsG": 48,
+      "fatG": 23,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chien-gion", "tom", "cuon-rau", "vung-tau", "mien-nam"]
+  },
+  {
+    "slug": "goi-cuon",
+    "nameVi": "Gỏi Cuốn Tôm Thịt",
+    "nameEn": "Vietnamese Fresh Spring Rolls",
+    "aliases": ["Gỏi cuốn", "Gỏi cuốn tôm thịt", "Goi cuon", "Summer rolls"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "roll",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Gỏi cuốn tôm thịt là món khai vị thanh mát với lớp bánh tráng gạo mỏng dẻo để lộ sắc cam của tôm luộc, thịt ba chỉ, bún tươi, hẹ và rau sống bên trong. Món ăn ít dầu mỡ, thường chấm cùng tương đen đậu phộng béo bùi hoặc mắm nêm.",
+    "ingredients": [
+      { "name": "Bánh tráng gạo mỏng", "amount": "50 g" },
+      { "name": "Tôm tươi luộc chẻ đôi", "amount": "80 g" },
+      { "name": "Thịt ba chỉ heo luộc thái mỏng", "amount": "70 g" },
+      { "name": "Bún tươi, xà lách, hẹ, rau thơm", "amount": "110 g" },
+      { "name": "Tương đen pha bơ đậu phộng và đồ chua", "amount": "45 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 15,
+      "difficulty": "Dễ",
+      "steps": [
+        "Luộc chín tôm tươi và thịt ba chỉ, để nguội rồi bóc vỏ tôm chẻ đôi, thái lát mỏng thịt.",
+        "Nhúng nhanh bánh tráng qua nước ấm cho mềm dẻo rồi trải phẳng lên thớt.",
+        "Xếp xà lách, rau thơm, bún tươi rồi cuốn chặt nửa vòng, đặt tôm, thịt và cọng hẹ rồi cuốn kín.",
+        "Pha tương đen với bơ đậu phộng, tỏi phi, nước ấm và rắc đậu phộng giã nhỏ làm nước chấm."
+      ],
+      "tips": "Cuốn chắc tay và đặt mặt đỏ của tôm hướng ra ngoài để cuốn bánh đẹp mắt như nhà hàng."
+    },
+    "allergens": ["Động vật giáp xác (tôm)", "Đậu phộng", "Đậu nành"],
+    "nutrition": {
+      "servingLabel": "3 cuốn (~310 g)",
+      "calories": 320,
+      "proteinG": 21,
+      "carbsG": 38,
+      "fatG": 9,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["thanh-mat", "cuon-rau", "tom-thit", "it-dau-mo", "khai-vi"]
+  },
+  {
+    "slug": "cha-gio",
+    "nameVi": "Chả Giò (Nem Rán)",
+    "nameEn": "Vietnamese Crispy Fried Spring Rolls",
+    "aliases": ["Nem rán", "Chả giò", "Chả ram", "Cha gio", "Crispy spring rolls"],
+    "region": "Toàn quốc, Việt Nam",
+    "isVietnamese": true,
+    "category": "roll",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Chả giò hay nem rán là món ăn quen thuộc trong mâm cỗ Việt với lớp vỏ bánh tráng rán vàng ruộm, giòn tan. Nhân cuốn hòa quyện thịt heo băm, tôm, miến dong, mộc nhĩ, cà rốt và trứng gà, chấm nước mắm chua ngọt tỏi ớt.",
+    "ingredients": [
+      { "name": "Bánh tráng cuốn nem", "amount": "50 g" },
+      { "name": "Thịt heo xay và tôm băm", "amount": "110 g" },
+      { "name": "Miến dong, mộc nhĩ, cà rốt, củ sắn", "amount": "70 g" },
+      { "name": "Trứng gà, hành tím, tiêu", "amount": "35 g" },
+      { "name": "Rau sống và nước mắm chua ngọt", "amount": "60 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 20,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Băm nhỏ mộc nhĩ, cắt ngắn miến ngâm mềm, bào sợi cà rốt củ sắn vắt ráo nước rồi trộn với thịt, tôm và lòng đỏ trứng.",
+        "Trải bánh tráng, múc nhân vừa đủ và cuốn gọn đều tay, dán mép bằng chút nước.",
+        "Chiên ngập dầu lửa vừa lần 1 cho chín nhân, vớt ráo rồi chiên nhanh lần 2 lửa lớn cho vỏ giòn lâu.",
+        "Cắt khúc vừa ăn, dọn kèm rau sống và nước mắm chua ngọt."
+      ],
+      "tips": "Vắt thật ráo nước củ sắn và cà rốt trước khi trộn để chả giò không bị ỉu sau khi chiên."
+    },
+    "allergens": ["Trứng", "Động vật giáp xác (tôm)", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "4 cuốn (~280 g)",
+      "calories": 490,
+      "proteinG": 22,
+      "carbsG": 42,
+      "fatG": 26,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chien-gion", "cuon", "khai-vi", "truyen-thong", "thit-heo"]
+  },
+  {
+    "slug": "bo-kho",
+    "nameVi": "Bò Kho",
+    "nameEn": "Vietnamese Lemongrass Beef Stew",
+    "aliases": ["Bò kho bánh mì", "Hủ tiếu bò kho", "Bo kho", "Vietnamese beef stew"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "stew-braise",
+    "noodleType": "none",
+    "brothType": "braised-spice",
+    "description": "Bò kho là món hầm thơm nồng hương sả, quế, hồi và ngũ vị hương với nước sốt đỏ cam sánh nhẹ. Thịt nạm gân bò hầm mềm rục cùng cà rốt ngọt bùi, thường dùng nóng kèm bánh mì giòn, hủ tiếu hoặc cơm trắng.",
+    "ingredients": [
+      { "name": "Thịt nạm hoặc bắp bò có gân", "amount": "160 g" },
+      { "name": "Cà rốt và hành tây", "amount": "90 g" },
+      { "name": "Sả đập dập, quế, hoa hồi, bột bò kho", "amount": "20 g" },
+      { "name": "Nước dừa tươi và dầu màu điều", "amount": "250 ml" },
+      { "name": "Bánh mì giòn ăn kèm và rau quế", "amount": "90 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 90,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Cắt thịt bò khối vuông, ướp với bột bò kho, sả băm, tỏi, gừng, dầu điều, nước mắm và đường 30 phút.",
+        "Phi thơm sả đập dập và tỏi, đảo săn thịt bò rồi đổ nước dừa tươi ngập mặt, thêm quế hồi hầm nhỏ lửa 60 phút.",
+        "Cho cà rốt cắt khúc vào hầm thêm 20 phút đến khi thịt và cà rốt mềm, hòa chút bột năng tạo độ sánh nhẹ.",
+        "Múc ra tô, rắc ngò gai, rau quế và hành tây thái lát, ăn kèm bánh mì nóng."
+      ],
+      "tips": "Hầm bằng nước dừa tươi giúp thịt bò nhanh mềm và nước sốt có vị ngọt thanh tự nhiên."
+    },
+    "allergens": ["Gluten (bánh mì ăn kèm)", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 tô + 1 ổ bánh mì (~520 g)",
+      "calories": 580,
+      "proteinG": 35,
+      "carbsG": 56,
+      "fatG": 24,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["mon-ham", "thit-bo", "thao-moc", "an-sang", "mien-nam"]
+  },
+  {
+    "slug": "chao-long",
+    "nameVi": "Cháo Lòng",
+    "nameEn": "Vietnamese Pork Offal Congee",
+    "aliases": ["Cháo lòng tiết canh", "Cháo lòng miền Bắc", "Chao long", "Pork congee"],
+    "region": "Toàn quốc, Việt Nam",
+    "isVietnamese": true,
+    "category": "porridge",
+    "noodleType": "none",
+    "brothType": "clear-pork",
+    "description": "Cháo lòng nóng hổi được ninh nhừ từ gạo tẻ pha chút gạo nếp trong nước luộc xương và lòng heo ngọt béo. Tô cháo đầy đặn với dồi trường, gan, tim, huyết luộc, hành lá, gừng sợi, tiêu xay và bánh quẩy giòn.",
+    "ingredients": [
+      { "name": "Gạo tẻ pha gạo nếp nấu cháo", "amount": "70 g" },
+      { "name": "Lòng non, gan, tim, dồi và huyết heo", "amount": "130 g" },
+      { "name": "Nước luộc xương heo", "amount": "350 ml" },
+      { "name": "Hành lá, rau mùi, gừng thái sợi, giá", "amount": "35 g" },
+      { "name": "Bánh quẩy giòn, tiêu xay", "amount": "30 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 60,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Bóp sạch lòng heo với muối và chanh, luộc chín tới cùng gừng đập dập rồi ngâm nước đá cho giòn trắng.",
+        "Vo gạo, rang sơ rồi cho vào nồi nước luộc xương và lòng ninh nhỏ lửa đến khi hạt gạo nở bung sánh mịn.",
+        "Thái lát lòng, gan, tim, dồi và huyết heo vừa ăn, nêm nước mắm và chút hạt nêm vào nồi cháo.",
+        "Múc cháo nóng ra tô, xếp lòng lên trên, rắc hành lá, gừng sợi, tiêu và ăn kèm quẩy."
+      ],
+      "tips": "Vớt lòng ngay khi chín tới thả vào thau nước đá vắt chanh để lòng trắng giòn, không bị thâm."
+    },
+    "allergens": ["Gluten (quẩy)", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 tô (~500 g)",
+      "calories": 440,
+      "proteinG": 26,
+      "carbsG": 50,
+      "fatG": 15,
+      "fiberG": 2,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chao", "thit-heo", "am-bung", "an-sang", "dan-da"]
+  },
+  {
+    "slug": "xoi-man",
+    "nameVi": "Xôi Mặn Thập Cẩm",
+    "nameEn": "Vietnamese Savory Sticky Rice",
+    "aliases": ["Xôi mặn", "Xôi thập cẩm", "Xoi man", "Savory sticky rice"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "sticky-rice",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Xôi mặn là bữa sáng chắc bụng quen thuộc với nếp đồ dẻo thơm phủ đầy lạp xưởng, chả lụa, chà bông, tôm khô xào, trứng cút và pate béo ngậy. Rưới thêm mỡ hành, hành phi giòn cùng nước tương ớt đậm đà.",
+    "ingredients": [
+      { "name": "Xôi nếp trắng đồ chín", "amount": "200 g" },
+      { "name": "Lạp xưởng, chả lụa, chà bông heo", "amount": "75 g" },
+      { "name": "Tôm khô, trứng cút, pate", "amount": "45 g" },
+      { "name": "Mỡ hành và hành phi", "amount": "20 g" },
+      { "name": "Nước tương pha đường tỏi ớt", "amount": "20 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 35,
+      "difficulty": "Dễ",
+      "steps": [
+        "Ngâm gạo nếp 4-6 giờ, xả ráo trộn chút muối rồi đồ chín dẻo trong xửng hấp.",
+        "Chiên chín lạp xưởng thái lát, luộc trứng cút và xào thơm tôm khô với hành tím.",
+        "Đơm xôi nóng ra gói lá chuối hoặc hộp, phết pate và mỡ hành lên mặt.",
+        "Xếp chả lụa, lạp xưởng, trứng cút, tôm khô, chà bông, rắc hành phi và chan nước tương."
+      ],
+      "tips": "Trộn 1 muỗng dầu ăn hoặc mỡ gà lúc xôi gần chín giúp hạt nếp bóng mượt, không bị khô cứng."
+    },
+    "allergens": ["Trứng", "Động vật giáp xác (tôm khô)", "Đậu nành"],
+    "nutrition": {
+      "servingLabel": "1 hộp (~360 g)",
+      "calories": 610,
+      "proteinG": 23,
+      "carbsG": 78,
+      "fatG": 22,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["xoi-nep", "an-sang", "duong-pho", "dam-da", "nhanh-gon"]
+  },
+  {
+    "slug": "xoi-xeo",
+    "nameVi": "Xôi Xéo Hà Nội",
+    "nameEn": "Hanoi Sticky Rice with Mung Bean & Fried Shallots",
+    "aliases": ["Xôi xéo", "Xoi xeo", "Mung bean sticky rice"],
+    "region": "Miền Bắc (Hà Nội), Việt Nam",
+    "isVietnamese": true,
+    "category": "sticky-rice",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Xôi xéo Hà Nội cuốn hút bởi sắc vàng ươm của nếp cái hoa vàng ngâm nước nghệ, phủ lớp đậu xanh đồ chín thái lát mỏng mịn bùi béo. Rưới thêm thìa mỡ gà bóng bẩy và rắc hành phi vàng rụm tạo nên hương vị mộc mạc khó quên.",
+    "ingredients": [
+      { "name": "Gạo nếp ngâm nước nghệ đồ chín", "amount": "200 g" },
+      { "name": "Đậu xanh cà vỏ hấp chín nắm chặt", "amount": "70 g" },
+      { "name": "Hành tím phi vàng giòn", "amount": "20 g" },
+      { "name": "Mỡ gà hoặc dầu hành phi", "amount": "15 ml" },
+      { "name": "Chả lụa hoặc ruốc (tùy chọn)", "amount": "40 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 40,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Ngâm gạo nếp với nước nghệ tươi giã lọc 6 giờ rồi đồ hai lửa cho hạt xôi dẻo tơi vàng óng.",
+        "Hấp chín đậu xanh cà vỏ, giã nhuyễn với chút muối rồi nắm thành khối tròn chắc tay.",
+        "Thái mỏng hành tím, phi vàng giòn trong mỡ gà rồi vớt riêng hành phi và giữ lại phần mỡ thơm.",
+        "Đơm xôi nóng, dùng dao thái xéo từng lát đậu xanh tơi mịn phủ lên trên, rưới mỡ hành và rắc hành phi."
+      ],
+      "tips": "Đồ xôi hai lửa giúp hạt nếp chín rền, mềm dẻo cả ngày mà không bị sượng."
+    },
+    "allergens": ["Không có chất gây dị ứng chính"],
+    "nutrition": {
+      "servingLabel": "1 gói (~320 g)",
+      "calories": 530,
+      "proteinG": 16,
+      "carbsG": 79,
+      "fatG": 16,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["xoi-nep", "dau-xanh", "hanh-phi", "ha-noi", "an-sang"]
+  },
+  {
+    "slug": "canh-chua-ca",
+    "nameVi": "Canh Chua Cá Lóc",
+    "nameEn": "Vietnamese Sweet and Sour Fish Soup",
+    "aliases": ["Canh chua", "Canh chua cá hú", "Canh chua miền Tây", "Canh chua ca"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "soup-hotpot",
+    "noodleType": "none",
+    "brothType": "sour-tamarind",
+    "description": "Canh chua cá lóc là món canh quốc dân miền Nam với vị chua thanh của me chín hòa quyện vị ngọt dịu và hương thơm đặc trưng từ rau ngổ, ngò gai, tỏi phi. Nồi canh rực rỡ sắc màu với cá lóc, bạc hà, đậu bắp, cà chua, dứa và giá đỗ.",
+    "ingredients": [
+      { "name": "Cá lóc hoặc cá hú cắt khoanh", "amount": "140 g" },
+      { "name": "Me chín dầm lọc nước cốt", "amount": "25 g" },
+      { "name": "Dứa, cà chua, đậu bắp, bạc hà, giá", "amount": "150 g" },
+      { "name": "Ngò om (rau ngổ), ngò gai, ớt", "amount": "20 g" },
+      { "name": "Tỏi phi, nước mắm, đường", "amount": "15 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 25,
+      "difficulty": "Dễ",
+      "steps": [
+        "Rửa sạch cá với muối và chanh cho hết nhớt, ướp sơ với chút nước mắm và tiêu.",
+        "Đun sôi nước cùng nước cốt me và dứa cắt lát, thả cá vào nấu chín rồi vớt bọt cho nước trong.",
+        "Cho lần lượt cà chua, đậu bắp, bạc hà và giá đỗ vào nấu vừa chín tới, nêm chua ngọt hài hòa.",
+        "Tắt bếp, rắc ngò om, ngò gai, tỏi phi và ớt lát, ăn nóng cùng cơm trắng và nước mắm ớt."
+      ],
+      "tips": "Chỉ thả bạc hà và giá đỗ ngay trước khi tắt bếp để rau giữ độ giòn tươi."
+    },
+    "allergens": ["Cá"],
+    "nutrition": {
+      "servingLabel": "1 tô (~450 g)",
+      "calories": 240,
+      "proteinG": 25,
+      "carbsG": 18,
+      "fatG": 7,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chua-ngot", "canh", "ca", "gia-dinh", "mien-nam"]
+  },
+  {
+    "slug": "ca-kho-to",
+    "nameVi": "Cá Kho Tộ",
+    "nameEn": "Vietnamese Caramelized Fish in Claypot",
+    "aliases": ["Cá lóc kho tộ", "Cá basa kho tộ", "Ca kho to", "Caramelized braised fish"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "stew-braise",
+    "noodleType": "none",
+    "brothType": "braised-spice",
+    "description": "Cá kho tộ nấu trong tộ đất giúp miếng cá lóc hoặc cá basa thấm đẫm nước màu cánh gián sóng sánh, mặn ngọt đậm đà cùng tóp mỡ béo thơm. Rắc nhiều tiêu xay, hành lá và ớt trái, ăn cực kỳ hao cơm bên bát canh chua.",
+    "ingredients": [
+      { "name": "Cá lóc hoặc cá basa cắt khúc", "amount": "180 g" },
+      { "name": "Thịt ba chỉ hoặc tóp mỡ", "amount": "40 g" },
+      { "name": "Nước mắm ngon, nước màu đường", "amount": "35 ml" },
+      { "name": "Nước dừa tươi", "amount": "100 ml" },
+      { "name": "Hành tím, tỏi, ớt trái, tiêu xay", "amount": "20 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 35,
+      "difficulty": "Dễ",
+      "steps": [
+        "Ướp cá với nước mắm, nước màu, đường, hành tỏi băm và tiêu ít nhất 20 phút cho chắc thịt.",
+        "Thắng tóp mỡ hoặc áp chảo thịt ba chỉ trong tộ đất, xếp cá lên trên rồi bật lửa vừa cho cá săn lại.",
+        "Đổ nước dừa tươi xâm xấp mặt cá, kho liu riu không đậy nắp đến khi nước sốt kẹo sánh màu cánh gián.",
+        "Rắc hành lá cắt nhỏ, ớt trái và thật nhiều tiêu xay trước khi nhấc xuống."
+      ],
+      "tips": "Tránh đảo cá nhiều lần trong lúc kho để khứa cá giữ nguyên hình dáng đẹp mắt."
+    },
+    "allergens": ["Cá"],
+    "nutrition": {
+      "servingLabel": "1 phần (~260 g)",
+      "calories": 340,
+      "proteinG": 31,
+      "carbsG": 12,
+      "fatG": 18,
+      "fiberG": 1,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["mon-kho", "ca", "dam-da", "gia-dinh", "mien-nam"]
+  },
+  {
+    "slug": "thit-kho-tau",
+    "nameVi": "Thịt Kho Tàu (Thịt Kho Trứng)",
+    "nameEn": "Vietnamese Caramelized Pork and Eggs",
+    "aliases": ["Thịt kho hột vịt", "Thịt kho trứng", "Thit kho tau", "Braised pork belly with eggs"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "stew-braise",
+    "noodleType": "none",
+    "brothType": "braised-spice",
+    "description": "Thịt kho tàu là món truyền thống ngày Tết và bữa cơm gia đình với thịt ba chỉ cắt khối lớn kho mềm tan trong nước dừa tươi. Trứng vịt luộc ngấm màu hổ phách bùi béo, ăn kèm dưa giá hoặc cải chua giải ngấy tuyệt vời.",
+    "ingredients": [
+      { "name": "Thịt ba chỉ heo cắt khối", "amount": "170 g" },
+      { "name": "Trứng vịt luộc bóc vỏ", "amount": "70 g" },
+      { "name": "Nước dừa tươi", "amount": "250 ml" },
+      { "name": "Nước mắm ngon, đường, tỏi hành băm", "amount": "35 g" },
+      { "name": "Dưa giá hoặc cải chua ăn kèm", "amount": "60 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 75,
+      "difficulty": "Dễ",
+      "steps": [
+        "Chần sơ thịt ba chỉ cho sạch rồi ướp với hành tỏi băm, nước mắm, đường và chút tiêu 30 phút.",
+        "Đun nóng nồi, cho thịt vào đảo săn rồi đổ nước dừa tươi ngập mặt thịt, hớt bọt kỹ.",
+        "Hạ lửa liu riu kho khoảng 45 phút cho thịt bắt đầu mềm và nước dừa lên màu cánh gián tự nhiên.",
+        "Thả trứng vịt luộc vào kho thêm 25 phút cho trứng thấm đậm, nêm lại vừa miệng."
+      ],
+      "tips": "Không đậy kín nắp khi kho giúp nước thịt trong đẹp và lớp mỡ trong veo mềm tan."
+    },
+    "allergens": ["Trứng", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 phần (~300 g)",
+      "calories": 520,
+      "proteinG": 28,
+      "carbsG": 14,
+      "fatG": 39,
+      "fiberG": 1,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["mon-kho", "thit-heo", "trung", "ngay-tet", "gia-dinh"]
+  },
+  {
+    "slug": "cha-ca-la-vong",
+    "nameVi": "Chả Cá Lã Vọng",
+    "nameEn": "Hanoi Turmeric Fish with Dill",
+    "aliases": ["Chả cá", "Chả cá Hà Nội", "Cha ca La Vong", "Turmeric dill fish"],
+    "region": "Miền Bắc (Hà Nội), Việt Nam",
+    "isVietnamese": true,
+    "category": "dry-noodle",
+    "noodleType": "round-rice-thin",
+    "brothType": "none",
+    "description": "Chả cá Lã Vọng là tinh hoa ẩm thực Hà Nội với phi lê cá lăng ướp riềng, nghệ, mẻ nướng vàng rồi xèo xèo trên chảo nóng ngập hành lá và thì là. Món ăn dùng cùng bún rối, đậu phộng rang và mắm tôm đánh bông thơm lừng.",
+    "ingredients": [
+      { "name": "Phi lê cá lăng hoặc cá basa", "amount": "150 g" },
+      { "name": "Thì là và hành lá cắt khúc", "amount": "80 g" },
+      { "name": "Riềng, nghệ tươi, mẻ, mắm tôm", "amount": "30 g" },
+      { "name": "Bún tươi rối", "amount": "140 g" },
+      { "name": "Đậu phộng rang, ớt tươi", "amount": "20 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 20,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Thái cá lăng miếng vuông vừa ăn, ướp với nước cốt riềng, nghệ, mẻ lọc, chút mắm tôm và dầu ăn 30 phút.",
+        "Nướng hoặc áp chảo sơ miếng cá cho xém vàng hai mặt và dậy mùi thơm.",
+        "Đun nóng chảo dầu tại bàn, cho cá vào đảo cùng thật nhiều hành lá và thì là vừa chín tái.",
+        "Gắp cá, hành thì là vào bát bún, rắc đậu phộng rang và chan mắm tôm pha chanh ớt."
+      ],
+      "tips": "Ướp cá có cả riềng, nghệ và mẻ giúp thịt cá chắc ngọt và khử hoàn toàn mùi tanh."
+    },
+    "allergens": ["Cá", "Đậu phộng", "Động vật giáp xác (mắm tôm)"],
+    "nutrition": {
+      "servingLabel": "1 phần (~420 g)",
+      "calories": 510,
+      "proteinG": 33,
+      "carbsG": 46,
+      "fatG": 21,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["ca", "thi-la", "nghe", "ha-noi", "mam-tom"]
+  },
+  {
+    "slug": "banh-beo",
+    "nameVi": "Bánh Bèo Chén Huế",
+    "nameEn": "Hue Steamed Rice Cakes in Small Dishes",
+    "aliases": ["Bánh bèo", "Bánh bèo chén", "Banh beo", "Steamed rice cakes"],
+    "region": "Miền Trung (Huế), Việt Nam",
+    "isVietnamese": true,
+    "category": "pancake-cake",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Bánh bèo Huế được đổ trong những chén sứ nhỏ xinh, hấp chín trắng mịn và có xoáy đồng tiền duyên dáng ở giữa. Trên mặt phủ tôm chấy cam rực, tóp mỡ da heo giòn rụm, mỡ hành và chan nước mắm ớt ngọt thanh.",
+    "ingredients": [
+      { "name": "Bột gạo pha ít bột năng", "amount": "110 g" },
+      { "name": "Tôm tươi xay làm tôm chấy", "amount": "55 g" },
+      { "name": "Da heo chiên giòn hoặc bánh mì cắt hạt lựu", "amount": "25 g" },
+      { "name": "Mỡ hành", "amount": "15 g" },
+      { "name": "Nước mắm ngọt kiểu Huế và ớt xanh", "amount": "45 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 20,
+      "difficulty": "Dễ",
+      "steps": [
+        "Khuấy đều bột gạo, chút bột năng, muối và nước ấm, để bột nghỉ 30 phút.",
+        "Hấp nóng chén sứ, múc bột mỏng vào từng chén rồi hấp lửa lớn 7-8 phút để bánh chín và tạo xoáy.",
+        "Rang khô tôm tươi giã nhuyễn với chút dầu điều đến khi tơi bông thành tôm chấy.",
+        "Phết mỡ hành, rắc tôm chấy và da heo chiên giòn lên từng chén, chan nước mắm ngọt khi ăn."
+      ],
+      "tips": "Làm nóng chén trước khi đổ bột và hấp lửa lớn liên tục giúp bánh bèo tạo xoáy đẹp."
+    },
+    "allergens": ["Động vật giáp xác (tôm)", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 khay 8 chén (~260 g)",
+      "calories": 310,
+      "proteinG": 14,
+      "carbsG": 45,
+      "fatG": 8,
+      "fiberG": 1,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["hap", "bot-gao", "hue", "an-vat", "tom"]
+  },
+  {
+    "slug": "banh-bot-loc",
+    "nameVi": "Bánh Bột Lọc",
+    "nameEn": "Vietnamese Clear Tapioca Dumplings",
+    "aliases": ["Bánh bột lọc Huế", "Bánh lọc trần", "Banh bot loc", "Tapioca dumplings"],
+    "region": "Miền Trung (Huế), Việt Nam",
+    "isVietnamese": true,
+    "category": "pancake-cake",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Bánh bột lọc nổi bật với lớp vỏ bột năng trong suốt, dai dẻo nhìn rõ nhân tôm đất đỏ au và miếng thịt ba chỉ rim mặn ngọt bên trong. Bánh có thể gói lá chuối hấp hoặc làm bánh lọc trần rắc hành phi, chấm nước mắm ớt cay.",
+    "ingredients": [
+      { "name": "Bột năng lọc", "amount": "120 g" },
+      { "name": "Tôm đất và thịt ba chỉ rim", "amount": "90 g" },
+      { "name": "Hành phi và dầu hành", "amount": "15 g" },
+      { "name": "Nước mắm ớt tỏi pha ngọt", "amount": "45 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 25,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Rim tôm đất và thịt ba chỉ thái nhỏ với nước mắm, đường, tiêu và chút dầu điều cho cạn săn.",
+        "Châm nước sôi vào bột năng rồi nhồi kỹ thành khối bột mịn dẻo, không dính tay.",
+        "Cán mỏng từng viên bột, đặt tôm thịt vào giữa rồi gấp mép hình bán nguyệt hoặc gói lá chuối.",
+        "Luộc đến khi bánh nổi trong suốt (hoặc hấp 15 phút), vớt trộn dầu hành và chấm nước mắm ớt."
+      ],
+      "tips": "Nhồi bột bằng nước thật sôi (100°C) để bột chín dẻo, dễ gói và không bị chảy nhão."
+    },
+    "allergens": ["Động vật giáp xác (tôm)", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 đĩa 8 cái (~280 g)",
+      "calories": 380,
+      "proteinG": 16,
+      "carbsG": 56,
+      "fatG": 10,
+      "fiberG": 1,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["bot-loc", "hap", "hue", "an-vat", "tom-thit"]
+  },
+  {
+    "slug": "banh-chung",
+    "nameVi": "Bánh Chưng",
+    "nameEn": "Vietnamese Square Sticky Rice Cake",
+    "aliases": ["Bánh chưng xanh", "Bánh chưng rán", "Banh chung", "Tet sticky rice cake"],
+    "region": "Miền Bắc, Việt Nam",
+    "isVietnamese": true,
+    "category": "sticky-rice",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Bánh chưng là linh hồn của Tết cổ truyền Việt Nam, gói vuông vức trong lá dong xanh mướt thơm lừng. Lớp nếp cái hoa vàng dẻo rền ôm trọn nhân đậu xanh bùi bở và thịt ba chỉ ướp tiêu béo ngậy, thường ăn kèm dưa hành muối chua.",
+    "ingredients": [
+      { "name": "Gạo nếp cái hoa vàng", "amount": "140 g" },
+      { "name": "Đậu xanh cà vỏ", "amount": "45 g" },
+      { "name": "Thịt ba chỉ heo ướp tiêu hành", "amount": "55 g" },
+      { "name": "Lá dong gói bánh và dưa hành ăn kèm", "amount": "40 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 60,
+      "cookMinutes": 480,
+      "difficulty": "Khó",
+      "steps": [
+        "Ngâm gạo nếp 8 giờ trộn muối; ngâm đậu xanh 4 giờ rồi đồ chín giã sơ; ướp thịt ba chỉ với muối và nhiều tiêu.",
+        "Xếp lá dong vuông vức trong khuôn, lần lượt cho lớp gạo nếp, đậu xanh, thịt ba chỉ rồi phủ đậu và gạo lên trên.",
+        "Gói vuông chặt tay và buộc lạt tre hình chữ thập chắc chắn.",
+        "Luộc ngập nước liên tục 8-10 giờ, vớt ra rửa nước lạnh và ép vật nặng cho bánh ráo, dẻo rền."
+      ],
+      "tips": "Luôn châm thêm nước sôi khi luộc để bánh không bị lại gạo và giữ màu xanh đẹp của lá dong."
+    },
+    "allergens": ["Không có chất gây dị ứng chính"],
+    "nutrition": {
+      "servingLabel": "1 góc 1/8 cái (~220 g)",
+      "calories": 520,
+      "proteinG": 16,
+      "carbsG": 74,
+      "fatG": 18,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["xoi-nep", "ngay-tet", "truyen-thong", "dau-xanh", "mien-bac"]
+  },
+  {
+    "slug": "nem-nuong-nha-trang",
+    "nameVi": "Nem Nướng Nha Trang",
+    "nameEn": "Nha Trang Grilled Pork Sausage Rolls",
+    "aliases": ["Nem nướng", "Nem nướng Ninh Hòa", "Nem nuong Nha Trang", "Grilled pork skewer rolls"],
+    "region": "Miền Trung (Khánh Hòa), Việt Nam",
+    "isVietnamese": true,
+    "category": "roll",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Nem nướng Nha Trang chinh phục thực khách nhờ xiên thịt heo quết dai nướng than thơm lừng, ăn cuốn bánh tráng cùng bánh tráng ram chiên giòn rụm, xoài xanh, dưa leo và rau sống. Điểm nhấn không thể thay thế là chén nước chấm thịt nếp sánh cam béo bùi.",
+    "ingredients": [
+      { "name": "Nem thịt heo quết nướng than", "amount": "120 g" },
+      { "name": "Bánh tráng cuốn và ram chiên giòn", "amount": "60 g" },
+      { "name": "Bún tươi, xoài xanh, dưa leo, rau sống", "amount": "100 g" },
+      { "name": "Nước chấm tương nếp thịt bằm tôm khô", "amount": "60 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 35,
+      "cookMinutes": 25,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Xay quết thịt nạc mông với mỡ hạt lựu, tỏi, nước mắm, đường và chút bột nở cho dai dẻo rồi bọc quanh que tre.",
+        "Nướng nem trên than hồng đến khi vàng thơm, dậy mùi đặc trưng.",
+        "Nấu nước chấm từ gạo nếp xay, tôm khô, thịt băm, đậu tương lên men và dầu điều cho sánh mịn màu cam.",
+        "Cuốn bánh tráng với nem nướng, ram chiên giòn, xoài xanh, rau sống rồi chấm ngập nước sốt nóng."
+      ],
+      "tips": "Làm lạnh thịt thật kỹ trước khi xay quết giúp nem nướng có độ giòn dai tự nhiên."
+    },
+    "allergens": ["Đậu nành", "Động vật giáp xác (tôm khô)", "Đậu phộng"],
+    "nutrition": {
+      "servingLabel": "1 phần (~400 g)",
+      "calories": 560,
+      "proteinG": 27,
+      "carbsG": 58,
+      "fatG": 24,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["thit-nuong", "cuon-rau", "sot-cham-dac-trung", "nha-trang", "mien-trung"]
+  },
+  {
+    "slug": "bo-luc-lac",
+    "nameVi": "Bò Lúc Lắc",
+    "nameEn": "Vietnamese Shaking Beef",
+    "aliases": ["Bò lúc lắc khoai tây", "Cơm bò lúc lắc", "Bo luc lac", "Shaking beef"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "stew-braise",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Bò lúc lắc gồm những khối thịt thăn bò cắt vuông xào nhanh trên lửa lớn với bơ tỏi, dầu hào và tiêu đen nên bên ngoài xém thơm còn bên trong mềm mọng. Món thường xào kèm ớt chuông, hành tây và dọn trên đĩa xà lách xoong cùng khoai tây chiên.",
+    "ingredients": [
+      { "name": "Thịt thăn bò cắt khối vuông", "amount": "160 g" },
+      { "name": "Ớt chuông xanh đỏ và hành tây", "amount": "90 g" },
+      { "name": "Dầu hào, nước tương, bơ lạt, tỏi", "amount": "25 g" },
+      { "name": "Xà lách xoong, cà chua, khoai tây chiên", "amount": "110 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 10,
+      "difficulty": "Dễ",
+      "steps": [
+        "Cắt thịt thăn bò thành khối vuông 2 cm, ướp với dầu hào, nước tương, tỏi băm, tiêu và dầu ăn 15 phút.",
+        "Xào nhanh ớt chuông và hành tây cắt vuông trên lửa lớn cho chín giòn rồi trút ra đĩa.",
+        "Đun chảo thật nóng với chút dầu và bơ lạt, trút thịt bò vào lắc đảo nhanh 2 phút cho xém cạnh mềm mọng.",
+        "Trộn lại cùng rau củ, bày trên đĩa xà lách xoong và dùng nóng với khoai tây chiên hoặc cơm đỏ."
+      ],
+      "tips": "Chảo phải thật nóng và không xào quá nhiều thịt cùng lúc để bò không bị ra nước và dai."
+    },
+    "allergens": ["Đậu nành", "Sữa (bơ)", "Động vật thân mềm (dầu hào)"],
+    "nutrition": {
+      "servingLabel": "1 phần (~380 g)",
+      "calories": 510,
+      "proteinG": 36,
+      "carbsG": 34,
+      "fatG": 25,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["thit-bo", "chien-xao", "nhanh-gon", "gia-dinh", "mien-nam"]
+  },
+  {
+    "slug": "lau-thai-hai-san",
+    "nameVi": "Lẩu Thái Hải Sản",
+    "nameEn": "Vietnamese-Style Thai Spicy Seafood Hotpot",
+    "aliases": ["Lẩu Thái", "Lẩu hải sản chua cay", "Lau Thai hai san", "Spicy seafood hotpot"],
+    "region": "Phổ biến toàn quốc, Việt Nam",
+    "isVietnamese": true,
+    "category": "soup-hotpot",
+    "noodleType": "round-rice-thin",
+    "brothType": "spicy-lemongrass",
+    "description": "Lẩu Thái hải sản rất được ưa chuộng tại Việt Nam với nồi nước dùng chua cay nồng nàn hương sả, riềng, lá chanh Thái và sa tế. Khi ăn nhúng tôm sú, mực ống, nghêu, cá viên, nấm kim châm, rau muống và dùng kèm bún tươi.",
+    "ingredients": [
+      { "name": "Tôm sú, mực tươi, nghêu và cá lát", "amount": "180 g" },
+      { "name": "Nước dùng lẩu Thái sả riềng lá chanh", "amount": "400 ml" },
+      { "name": "Nấm kim châm, rau muống, cải thảo", "amount": "120 g" },
+      { "name": "Bún tươi hoặc mì ăn kèm", "amount": "120 g" },
+      { "name": "Sa tế, cà chua, me chua", "amount": "30 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 30,
+      "difficulty": "Dễ",
+      "steps": [
+        "Phi thơm sả đập dập, riềng thái lát, hành tím và cà chua với sa tế.",
+        "Đổ nước hầm xương vào đun sôi, thả lá chanh vò nhẹ và nêm nước cốt me, nước mắm, đường cho vị chua cay đậm đà.",
+        "Bày sẵn hải sản sơ chế sạch, các loại nấm, rau xanh và bún tươi quanh nồi lẩu.",
+        "Đun sôi nước lẩu tại bàn, nhúng chín hải sản và rau rồi thưởng thức nóng."
+      ],
+      "tips": "Vò nhẹ lá chanh số 8 thả vào sau cùng để tinh dầu thơm dịu mà không làm nước lẩu bị đắng."
+    },
+    "allergens": ["Động vật giáp xác (tôm)", "Động vật thân mềm (mực, nghêu)", "Cá"],
+    "nutrition": {
+      "servingLabel": "1 phần ăn (~600 g)",
+      "calories": 480,
+      "proteinG": 34,
+      "carbsG": 48,
+      "fatG": 16,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chua-cay", "hai-san", "lau", "sa-rieng", "tu-hop"]
+  },
+  {
+    "slug": "che-ba-mau",
+    "nameVi": "Chè Ba Màu",
+    "nameEn": "Vietnamese Three-Color Dessert",
+    "aliases": ["Chè 3 màu", "Che ba mau", "Three color sweet soup"],
+    "region": "Miền Nam, Việt Nam",
+    "isVietnamese": true,
+    "category": "dessert",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Chè ba màu là món tráng miệng giải nhiệt kinh điển với ba tầng sắc màu rực rỡ: đậu đỏ bùi ngọt, đậu xanh đánh nhuyễn mịn vàng và thạch lá dứa xanh mát. Chan ngập nước cốt dừa béo ngậy cùng đá bào mát lạnh tạo cảm giác sảng khoái tức thì.",
+    "ingredients": [
+      { "name": "Đậu đỏ hầm mềm ngào đường", "amount": "60 g" },
+      { "name": "Đậu xanh đánh nhuyễn", "amount": "55 g" },
+      { "name": "Thạch lá dứa (bánh lọt / rau câu)", "amount": "60 g" },
+      { "name": "Nước cốt dừa nấu sánh chút muối", "amount": "70 ml" },
+      { "name": "Đá bào và đậu phộng rang", "amount": "80 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 45,
+      "difficulty": "Dễ",
+      "steps": [
+        "Ngâm và hầm mềm đậu đỏ với đường phèn cho hạt bở nguyên, không nát.",
+        "Hấp chín đậu xanh cà vỏ rồi xay nhuyễn sên với đường cho mịn dẻo.",
+        "Nấu nước cốt dừa với chút đường, muối và bột năng pha loãng cho sánh béo.",
+        "Xếp lần lượt đậu đỏ, đậu xanh, thạch lá dứa vào ly, thêm đá bào và chan nước cốt dừa lên trên."
+      ],
+      "tips": "Thêm một nhúm muối nhỏ vào nước cốt dừa giúp vị béo trở nên đậm đà và không bị ngán."
+    },
+    "allergens": ["Đậu phộng"],
+    "nutrition": {
+      "servingLabel": "1 ly (~320 g)",
+      "calories": 360,
+      "proteinG": 9,
+      "carbsG": 56,
+      "fatG": 12,
+      "fiberG": 6,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["trang-mieng", "ngot-mat", "nuoc-cot-dua", "dau", "an-vat"]
+  },
+  {
+    "slug": "ramen",
+    "nameVi": "Mì Ramen Nhật Bản",
+    "nameEn": "Japanese Tonkotsu Ramen",
+    "aliases": ["Ramen", "Mì Ramen", "Tonkotsu Ramen", "Miso Ramen"],
+    "region": "Nhật Bản",
+    "isVietnamese": false,
+    "category": "noodle-soup",
+    "noodleType": "wheat-alkaline",
+    "brothType": "rich-pork-miso",
+    "description": "Mì Ramen Nhật Bản chinh phục thực khách với sợi mì lúa mì kiềm dai vàng và nước dùng ninh xương heo béo ngậy hoặc vị miso đậm đà. Tô mì chuẩn vị có thịt xá xíu chashu mềm tan, trứng lòng đào ngâm tương, rong biển nori và măng menma.",
+    "ingredients": [
+      { "name": "Sợi mì Ramen tươi", "amount": "150 g" },
+      { "name": "Nước dùng Tonkotsu / Miso", "amount": "350 ml" },
+      { "name": "Thịt heo Chashu cuộn", "amount": "80 g" },
+      { "name": "Trứng gà lòng đào ngâm tương (Ajitama)", "amount": "55 g" },
+      { "name": "Rong biển nori, hành lá, măng khô, mộc nhĩ", "amount": "35 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 180,
+      "difficulty": "Khó",
+      "steps": [
+        "Ninh xương ống heo lửa lớn trong nhiều giờ cùng gừng, tỏi và hành tây đến khi nước dùng trắng sữa béo ngậy.",
+        "Cuộn thịt ba chỉ heo hầm mềm với nước tương, mirin và rượu sake để làm thịt Chashu; luộc trứng 6 phút 30 giây rồi ngâm tương.",
+        "Hòa sốt tare (shoyu hoặc miso) dưới đáy tô rồi chan nước dùng sôi.",
+        "Luộc mì Ramen vừa chín tới thả vào tô, xếp thịt Chashu, trứng lòng đào cắt đôi, hành lá và lá rong biển."
+      ],
+      "tips": "Luộc mì trong nhiều nước sôi khoảng 90 giây và vẩy thật ráo nước trước khi cho vào tô để nước dùng không bị loãng."
+    },
+    "allergens": ["Gluten (lúa mì)", "Trứng", "Đậu nành", "Mè"],
+    "nutrition": {
+      "servingLabel": "1 tô (~560 g)",
+      "calories": 640,
+      "proteinG": 32,
+      "carbsG": 66,
+      "fatG": 27,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["mi-nuoc", "nhat-ban", "nuoc-dung-beo", "thit-heo", "trung"]
+  },
+  {
+    "slug": "sushi",
+    "nameVi": "Sushi Nhật Bản",
+    "nameEn": "Japanese Assorted Sushi",
+    "aliases": ["Sushi", "Sushi cá hồi", "Nigiri Sushi", "Maki Sushi"],
+    "region": "Nhật Bản",
+    "isVietnamese": false,
+    "category": "sushi",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Sushi là tinh hoa ẩm thực Nhật Bản kết hợp cơm gạo Nhật trộn giấm chua ngọt nhẹ với hải sản tươi sống như cá hồi, cá ngừ, tôm hoặc lươn nướng. Món ăn trình bày tinh tế, chấm nước tương Nhật kèm wasabi cay nồng và gừng hồng muối.",
+    "ingredients": [
+      { "name": "Cơm gạo Nhật trộn giấm sushi", "amount": "180 g" },
+      { "name": "Phi lê cá hồi, cá ngừ, tôm tươi", "amount": "110 g" },
+      { "name": "Rong biển nori, dưa leo, bơ", "amount": "40 g" },
+      { "name": "Nước tương Nhật, wasabi, gừng hồng", "amount": "25 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 20,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Nấu chín gạo Nhật, xới ra khay gỗ và trộn đều hỗn hợp giấm gạo, đường, muối khi cơm còn ấm rồi quạt nguội.",
+        "Thái lát cá hồi, cá ngừ chuẩn sashimi theo thớ đẹp mắt.",
+        "Nắm cơm hình bầu dục vừa ăn đặt lát cá lên trên (nigiri) hoặc trải cơm lên lá nori cuốn nhân (maki).",
+        "Bày sushi ra đĩa gỗ, dùng kèm nước tương, wasabi và gừng hồng muối."
+      ],
+      "tips": "Luôn dùng hải sản đạt chuẩn ăn sống (sashimi-grade) và giữ lạnh suốt quá trình chế biến."
+    },
+    "allergens": ["Cá", "Động vật giáp xác (tôm)", "Đậu nành"],
+    "nutrition": {
+      "servingLabel": "8 miếng (~320 g)",
+      "calories": 430,
+      "proteinG": 24,
+      "carbsG": 60,
+      "fatG": 10,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["nhat-ban", "hai-san", "com", "thanh-mat", "it-dau-mo"]
+  },
+  {
+    "slug": "pad-thai",
+    "nameVi": "Pad Thái",
+    "nameEn": "Thai Stir-Fried Rice Noodles",
+    "aliases": ["Pad Thai", "Hủ tiếu xào kiểu Thái", "Pad Thái tôm"],
+    "region": "Thái Lan",
+    "isVietnamese": false,
+    "category": "dry-noodle",
+    "noodleType": "flat-rice",
+    "brothType": "none",
+    "description": "Pad Thái là món hủ tiếu xào đường phố lừng danh của Thái Lan với sợi hủ tiếu dẹt dai mềm thấm đẫm sốt me chua ngọt và nước mắm đậm đà. Món ăn kết hợp tôm tươi, đậu hũ chiên, trứng, giá hẹ và rắc đầy đậu phộng giã giòn kèm lát chanh tươi.",
+    "ingredients": [
+      { "name": "Sợi hủ tiếu dẹt (bánh phở khô)", "amount": "150 g" },
+      { "name": "Tôm tươi và đậu hũ chiên cắt hạt lựu", "amount": "110 g" },
+      { "name": "Trứng gà, giá đỗ, hẹ cắt khúc", "amount": "85 g" },
+      { "name": "Sốt me chua, đường thốt nốt, nước mắm", "amount": "45 ml" },
+      { "name": "Đậu phộng rang giã nhỏ, chanh, ớt bột", "amount": "25 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 20,
+      "cookMinutes": 15,
+      "difficulty": "Dễ",
+      "steps": [
+        "Ngâm sợi hủ tiếu trong nước ấm cho mềm vừa; nấu tan hỗn hợp nước cốt me, đường thốt nốt và nước mắm làm sốt Pad Thái.",
+        "Xào chín tôm và đậu hũ với hành tím băm, đẩy sang một bên chảo rồi đập trứng vào đảo tơi.",
+        "Cho sợi hủ tiếu và nước sốt vào đảo đều tay trên lửa lớn cho sợi thấm bóng và ráo.",
+        "Thả giá đỗ, hẹ vào đảo nhanh rồi trút ra đĩa, rắc đậu phộng rang và dùng kèm chanh tươi."
+      ],
+      "tips": "Không ngâm sợi hủ tiếu quá mềm để khi xào cùng nước sốt sợi vẫn dai ngon, không bị nát."
+    },
+    "allergens": ["Đậu phộng", "Động vật giáp xác (tôm)", "Trứng", "Đậu nành", "Cá (nước mắm)"],
+    "nutrition": {
+      "servingLabel": "1 đĩa (~420 g)",
+      "calories": 590,
+      "proteinG": 26,
+      "carbsG": 72,
+      "fatG": 22,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chien-xao", "thai-lan", "chua-ngot", "dau-phong", "duong-pho"]
+  },
+  {
+    "slug": "tom-yum",
+    "nameVi": "Súp Tom Yum Tôm",
+    "nameEn": "Thai Tom Yum Goong Soup",
+    "aliases": ["Tom Yum", "Canh chua cay Thái", "Tom Yum Goong", "Thai hot and sour soup"],
+    "region": "Thái Lan",
+    "isVietnamese": false,
+    "category": "soup-hotpot",
+    "noodleType": "none",
+    "brothType": "spicy-lemongrass",
+    "description": "Tom Yum Goong là món súp chua cay trứ danh của Thái Lan với hương thơm nồng ấm của sả, riềng, lá chanh kaffir và tương ớt xào Nam Prik Pao. Tôm sú giòn ngọt nấu cùng nấm rơm, cà chua và chút sữa đặc tạo vị chua cay béo hài hòa.",
+    "ingredients": [
+      { "name": "Tôm sú tươi", "amount": "140 g" },
+      { "name": "Nấm rơm và cà chua bi", "amount": "90 g" },
+      { "name": "Sả, riềng, lá chanh kaffir, ớt hiểm", "amount": "30 g" },
+      { "name": "Tương ớt Thái Nam Prik Pao, sữa béo", "amount": "35 g" },
+      { "name": "Nước cốt chanh, nước mắm, ngò rí", "amount": "30 ml" }
+    ],
+    "recipe": {
+      "prepMinutes": 15,
+      "cookMinutes": 20,
+      "difficulty": "Dễ",
+      "steps": [
+        "Đun sôi nước dùng với sả đập dập, riềng thái lát và lá chanh vò nhẹ khoảng 5 phút để chiết xuất tinh dầu thơm.",
+        "Thả nấm rơm, cà chua và tương ớt Nam Prik Pao vào khuấy đều.",
+        "Cho tôm sú vào nấu vừa chuyển đỏ cam, thêm chút sữa béo và nêm nước mắm.",
+        "Tắt bếp rồi mới vắt nước cốt chanh tươi để giữ mùi thơm, rắc ngò rí và dùng nóng."
+      ],
+      "tips": "Luôn tắt bếp trước khi cho nước cốt chanh để súp không bị đắng."
+    },
+    "allergens": ["Động vật giáp xác (tôm)", "Cá (nước mắm)", "Sữa"],
+    "nutrition": {
+      "servingLabel": "1 tô (~420 g)",
+      "calories": 280,
+      "proteinG": 24,
+      "carbsG": 16,
+      "fatG": 13,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chua-cay", "thai-lan", "hai-san", "sa-rieng", "canh"]
+  },
+  {
+    "slug": "bibimbap",
+    "nameVi": "Cơm Trộn Hàn Quốc (Bibimbap)",
+    "nameEn": "Korean Mixed Rice Bowl (Bibimbap)",
+    "aliases": ["Bibimbap", "Cơm trộn Hàn Quốc", "Dolsot Bibimbap"],
+    "region": "Hàn Quốc",
+    "isVietnamese": false,
+    "category": "rice",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Bibimbap là món cơm trộn đầy sắc màu của Hàn Quốc với cơm trắng nóng xếp bên trên các loại rau củ xào dầu mè (cải bó xôi, cà rốt, giá đỗ, nấm hương), thịt bò xào và trứng ốp la lòng đào. Khi ăn trộn đều cùng tương ớt Gochujang cay ngọt đậm đà.",
+    "ingredients": [
+      { "name": "Cơm trắng gạo dẻo", "amount": "200 g" },
+      { "name": "Thịt bò xào xì dầu dầu mè", "amount": "90 g" },
+      { "name": "Cải bó xôi, cà rốt, giá đỗ, bí ngòi, nấm", "amount": "130 g" },
+      { "name": "Trứng gà ốp la", "amount": "55 g" },
+      { "name": "Tương ớt Gochujang, dầu mè, mè rang", "amount": "30 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 25,
+      "cookMinutes": 20,
+      "difficulty": "Dễ",
+      "steps": [
+        "Xào riêng từng loại rau củ (cà rốt, bí ngòi, cải bó xôi, giá đỗ, nấm) với chút muối và dầu mè để giữ màu đẹp.",
+        "Xào nhanh thịt bò thái mỏng ướp nước tương, tỏi, đường và dầu mè.",
+        "Chiên trứng ốp la lòng đào vừa chín lòng trắng.",
+        "Cho cơm nóng vào tô, xếp các loại rau và thịt bò thành hình rẻ quạt, đặt trứng ở giữa cùng sốt Gochujang và mè rang."
+      ],
+      "tips": "Pha sốt Gochujang với một chút dầu mè, mật ong và nước ấm để dễ trộn đều cơm hơn."
+    },
+    "allergens": ["Trứng", "Đậu nành", "Mè", "Gluten"],
+    "nutrition": {
+      "servingLabel": "1 tô (~500 g)",
+      "calories": 580,
+      "proteinG": 28,
+      "carbsG": 74,
+      "fatG": 19,
+      "fiberG": 6,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["com", "han-quoc", "rau-cu", "thit-bo", "cay-ngot"]
+  },
+  {
+    "slug": "kimchi-jjigae",
+    "nameVi": "Canh Kim Chi Thịt Heo (Kimchi Jjigae)",
+    "nameEn": "Korean Kimchi Pork Stew",
+    "aliases": ["Kimchi Jjigae", "Canh kim chi", "Lẩu kim chi", "Kimchi stew"],
+    "region": "Hàn Quốc",
+    "isVietnamese": false,
+    "category": "soup-hotpot",
+    "noodleType": "none",
+    "brothType": "spicy-kimchi",
+    "description": "Kimchi Jjigae là món canh hầm nóng hổi phổ biến bậc nhất tại Hàn Quốc, nấu từ kim chi cải thảo muối chua già, thịt ba chỉ heo béo mềm và đậu hũ non. Nước canh đỏ au đậm vị chua cay, thơm mùi hành boa-rô, ăn kèm cơm trắng rất đưa cơm.",
+    "ingredients": [
+      { "name": "Kim chi cải thảo chua và nước kim chi", "amount": "160 g" },
+      { "name": "Thịt ba chỉ heo cắt lát", "amount": "110 g" },
+      { "name": "Đậu hũ non", "amount": "100 g" },
+      { "name": "Hành tây, hành boa-rô, tỏi băm", "amount": "50 g" },
+      { "name": "Ớt bột Hàn Quốc (Gochugaru), tương ớt", "amount": "20 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 15,
+      "cookMinutes": 25,
+      "difficulty": "Dễ",
+      "steps": [
+        "Xào thịt ba chỉ heo trong nồi đất cho ra bớt mỡ rồi cho kim chi cắt khúc và ớt bột vào đảo thơm 3 phút.",
+        "Đổ nước dùng cá cơm (hoặc nước vo gạo) và nước cốt kim chi vào đun sôi, hạ lửa vừa nấu 15 phút.",
+        "Thả hành tây và đậu hũ non cắt miếng vào nấu thêm 5 phút, nêm chút nước tương hoặc muối vừa ăn.",
+        "Rắc hành boa-rô thái chéo lên trên và dọn ăn sôi lục bục kèm cơm trắng."
+      ],
+      "tips": "Kim chi càng chua già thì nồi canh Kimchi Jjigae càng đậm vị chuẩn Hàn."
+    },
+    "allergens": ["Đậu nành", "Động vật giáp xác (tôm muối trong kim chi)"],
+    "nutrition": {
+      "servingLabel": "1 thố (~450 g)",
+      "calories": 380,
+      "proteinG": 24,
+      "carbsG": 18,
+      "fatG": 23,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["chua-cay", "han-quoc", "canh", "kim-chi", "am-bung"]
+  },
+  {
+    "slug": "pizza-margherita",
+    "nameVi": "Pizza Margherita",
+    "nameEn": "Margherita Pizza",
+    "aliases": ["Pizza", "Pizza phô mai cà chua", "Margherita", "Italian pizza"],
+    "region": "Ý",
+    "isVietnamese": false,
+    "category": "pasta-pizza",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Pizza Margherita là biểu tượng ẩm thực Ý với đế bánh nướng giòn rụm viền phồng xốp, phủ sốt cà chua San Marzano tươi, phô mai Mozzarella tan chảy và lá húng quế Tây xanh mướt. Ba sắc đỏ, trắng, xanh tượng trưng cho quốc kỳ nước Ý.",
+    "ingredients": [
+      { "name": "Đế bánh pizza bột mì ủ men", "amount": "180 g" },
+      { "name": "Sốt cà chua nghiền", "amount": "70 g" },
+      { "name": "Phô mai Mozzarella tươi", "amount": "90 g" },
+      { "name": "Lá húng quế Tây (basil) và dầu ô liu", "amount": "15 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 30,
+      "cookMinutes": 12,
+      "difficulty": "Trung bình",
+      "steps": [
+        "Cán hoặc kéo giãn khối bột đã ủ thành đế tròn mỏng, chừa viền dày nhẹ.",
+        "Phết đều sốt cà chua nghiền nêm chút muối và dầu ô liu lên mặt đế.",
+        "Xếp các lát phô mai Mozzarella tươi và vài lá húng quế Tây lên trên.",
+        "Nướng ở nhiệt độ tối đa (250°C) trong 8-12 phút đến khi viền bánh phồng xém vàng và phô mai sôi sủi."
+      ],
+      "tips": "Làm nóng khay nướng hoặc đá nướng pizza trước ít nhất 20 phút giúp đế bánh giòn rụm."
+    },
+    "allergens": ["Gluten (lúa mì)", "Sữa (phô mai)"],
+    "nutrition": {
+      "servingLabel": "1/2 chiếc cỡ vừa (~320 g)",
+      "calories": 690,
+      "proteinG": 28,
+      "carbsG": 82,
+      "fatG": 27,
+      "fiberG": 4,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["am-thuc-y", "nuong", "pho-mai", "ca-chua", "an-nhanh"]
+  },
+  {
+    "slug": "spaghetti-bolognese",
+    "nameVi": "Mì Ý Sốt Bò Bằm (Spaghetti Bolognese)",
+    "nameEn": "Spaghetti Bolognese",
+    "aliases": ["Mì Ý", "Mì Ý sốt bò bằm", "Spaghetti", "Pasta Bolognese"],
+    "region": "Ý",
+    "isVietnamese": false,
+    "category": "pasta-pizza",
+    "noodleType": "pasta",
+    "brothType": "none",
+    "description": "Mì Ý sốt bò bằm gồm sợi mì spaghetti luộc chín vừa (al dente) quyện cùng nước sốt cà chua thịt bò bằm ninh chậm với hành tây, cà rốt, cần tây và lá thơm Ý. Rắc thêm phô mai Parmesan bào mịn làm tăng vị béo thơm quyến rũ.",
+    "ingredients": [
+      { "name": "Mì Spaghetti khô luộc chín", "amount": "180 g" },
+      { "name": "Thịt bò xay", "amount": "120 g" },
+      { "name": "Sốt cà chua, hành tây, cà rốt, cần tây", "amount": "130 g" },
+      { "name": "Phô mai Parmesan, dầu ô liu, lá oregano", "amount": "25 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 15,
+      "cookMinutes": 35,
+      "difficulty": "Dễ",
+      "steps": [
+        "Phi thơm tỏi, hành tây, cà rốt và cần tây băm nhỏ với dầu ô liu rồi cho thịt bò xay vào đảo tơi.",
+        "Thêm sốt cà chua nghiền, lá oregano và chút nước, hầm nhỏ lửa 25 phút cho sốt sánh đậm đà.",
+        "Luộc mì Spaghetti trong nước sôi có muối theo đúng hướng dẫn để sợi đạt độ dai al dente.",
+        "Trộn mì với sốt bò bằm cùng ít nước luộc mì, dọn ra đĩa và rắc phô mai Parmesan."
+      ],
+      "tips": "Giữ lại 2-3 muỗng nước luộc mì giàu tinh bột trộn cùng sốt giúp sốt bám chặt vào sợi mì."
+    },
+    "allergens": ["Gluten (lúa mì)", "Sữa (phô mai)"],
+    "nutrition": {
+      "servingLabel": "1 đĩa (~450 g)",
+      "calories": 640,
+      "proteinG": 33,
+      "carbsG": 74,
+      "fatG": 23,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["am-thuc-y", "mi-kho", "thit-bo", "ca-chua", "pho-mai"]
+  },
+  {
+    "slug": "beef-burger",
+    "nameVi": "Burger Bò Phô Mai",
+    "nameEn": "Classic Beef Cheeseburger",
+    "aliases": ["Hamburger bò", "Burger bò", "Cheeseburger", "Beef burger"],
+    "region": "Mỹ",
+    "isVietnamese": false,
+    "category": "burger",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Burger bò phô mai hấp dẫn với miếng thịt bò xay áp chảo mềm mọng, phủ lớp phô mai Cheddar tan chảy kẹp giữa vỏ bánh brioche nướng bơ thơm mềm. Kết hợp xà lách giòn, cà chua, dưa chuột muối và sốt burger chua béo đậm vị.",
+    "ingredients": [
+      { "name": "Vỏ bánh burger brioche", "amount": "80 g" },
+      { "name": "Thịt bò xay áp chảo (patty)", "amount": "130 g" },
+      { "name": "Phô mai Cheddar lát", "amount": "25 g" },
+      { "name": "Xà lách, cà chua, hành tây, dưa chuột muối", "amount": "60 g" },
+      { "name": "Sốt mayonnaise, tương cà, mù tạt", "amount": "25 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 15,
+      "cookMinutes": 10,
+      "difficulty": "Dễ",
+      "steps": [
+        "Nặn thịt bò xay (tỉ lệ khoảng 80% nạc 20% mỡ) thành miếng tròn dẹt, chỉ rắc muối và tiêu đen ngay trước khi áp chảo.",
+        "Áp chảo lửa lớn mỗi mặt 2-3 phút, đặt lát phô mai Cheddar lên trên rồi đậy nắp 30 giây cho chảy đều.",
+        "Phết bơ nướng sơ mặt trong vỏ bánh burger cho ấm giòn.",
+        "Phết sốt burger, xếp xà lách, cà chua, miếng bò phô mai và dưa chuột muối rồi kẹp nắp bánh."
+      ],
+      "tips": "Không ép mạnh miếng thịt khi áp chảo để giữ trọn phần nước ngọt mọng bên trong."
+    },
+    "allergens": ["Gluten (lúa mì)", "Sữa (phô mai, bơ)", "Trứng", "Mè"],
+    "nutrition": {
+      "servingLabel": "1 chiếc (~320 g)",
+      "calories": 670,
+      "proteinG": 34,
+      "carbsG": 46,
+      "fatG": 38,
+      "fiberG": 3,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["an-nhanh", "thit-bo", "pho-mai", "banh-mi", "my"]
+  },
+  {
+    "slug": "caesar-salad",
+    "nameVi": "Salad Caesar Gà Nướng",
+    "nameEn": "Grilled Chicken Caesar Salad",
+    "aliases": ["Caesar Salad", "Salad gà nướng", "Salad rau xà lách"],
+    "region": "Quốc tế (Mexico / Mỹ)",
+    "isVietnamese": false,
+    "category": "salad",
+    "noodleType": "none",
+    "brothType": "none",
+    "description": "Salad Caesar là món trộn thanh nhẹ nhưng giàu đạm với rau xà lách Romaine giòn tươi, ức gà áp chảo, bánh mì nướng giòn (croutons) và phô mai Parmesan bào mỏng. Linh hồn món là nước sốt Caesar béo thơm vị tỏi, chanh và cá cơm anchovy.",
+    "ingredients": [
+      { "name": "Xà lách Romaine tươi", "amount": "140 g" },
+      { "name": "Ức gà áp chảo thái lát", "amount": "110 g" },
+      { "name": "Bánh mì nướng giòn (croutons)", "amount": "35 g" },
+      { "name": "Phô mai Parmesan bào", "amount": "20 g" },
+      { "name": "Sốt Caesar (mayonnaise, chanh, tỏi, mù tạt)", "amount": "40 g" }
+    ],
+    "recipe": {
+      "prepMinutes": 15,
+      "cookMinutes": 10,
+      "difficulty": "Dễ",
+      "steps": [
+        "Ướp ức gà với muối, tiêu, dầu ô liu rồi áp chảo chín vàng hai mặt, để nghỉ 5 phút trước khi thái lát.",
+        "Rửa sạch và để thật ráo xà lách Romaine, cắt khúc vừa ăn.",
+        "Trộn đều xà lách với sốt Caesar cho phủ mỏng đều từng lá.",
+        "Bày ra đĩa, xếp ức gà nướng, bánh mì croutons giòn và rắc phô mai Parmesan bào."
+      ],
+      "tips": "Vẩy thật ráo nước rau xà lách trước khi trộn để nước sốt không bị trôi và rau giữ độ giòn."
+    },
+    "allergens": ["Gluten (croutons)", "Trứng", "Sữa (phô mai)", "Cá (sốt Caesar)"],
+    "nutrition": {
+      "servingLabel": "1 đĩa (~345 g)",
+      "calories": 410,
+      "proteinG": 34,
+      "carbsG": 22,
+      "fatG": 21,
+      "fiberG": 5,
+      "referenceSource": "Ước tính tham chiếu theo Bảng TPTPVN 2017 / USDA FDC"
+    },
+    "culinaryTags": ["salad", "thanh-mat", "thit-ga", "giau-dam", "it-tinh-bot"]
+  }
+]

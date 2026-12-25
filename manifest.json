@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "FoodLens AI — Nhận diện món ăn & Dinh dưỡng",
+  "name": "FoodLens AI — Nhận diện món ăn Việt & Dinh dưỡng",
   "short_name": "FoodLens AI",
-  "description": "Quét camera hoặc tải ảnh món ăn để AI nhận diện tên món, nguyên liệu, dinh dưỡng ước tính và nguồn bài viết thực tế.",
+  "description": "Quét camera hoặc tải ảnh món ăn để AI nhận diện tên món, nguyên liệu, dinh dưỡng ước tính, công thức nấu và gợi ý món tương tự.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

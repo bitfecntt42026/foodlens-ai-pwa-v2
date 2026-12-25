@@ -11,6 +11,7 @@
     "dev": "node server/dev-server.mjs",
     "start": "node server/dev-server.mjs",
     "test": "node --test tests/*.test.mjs",
+    "export": "node scripts/export-app.mjs",
     "eval:fetch": "node eval/fetch-dataset.mjs",
     "eval": "node eval/run-eval.mjs",
     "build:embeddings": "node scripts/build-embeddings.mjs"

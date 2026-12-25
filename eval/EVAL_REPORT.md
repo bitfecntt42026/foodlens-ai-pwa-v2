@@ -1,6 +1,6 @@
 # FoodLens AI v2 — Evaluation Report (Offline / Mock Mode)
 
-- **Generated at**: `2026-12-25T13:14:29.620Z`
+- **Generated at**: `2026-12-25T13:16:36.207Z`
 - **Mode**: `offline/mock` (`npm run eval`)
 - **Configured model**: `gemini-3.5-flash-lite`
 - **Dataset size**: **36** images (`vn_dish=21`, `intl_dish=8`, `non_food=4`, `blur_case=3`)

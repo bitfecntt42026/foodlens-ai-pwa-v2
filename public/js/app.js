@@ -595,25 +595,44 @@ function bindEvents() {
   window.addEventListener('online', updateOnlineStatus);
   window.addEventListener('offline', updateOnlineStatus);
 
-  // PWA install prompt (Android / Chrome / Edge)
+  // PWA install prompt & fallback guide dialog
   let deferredInstallPrompt = null;
   const installBtn = document.getElementById('btn-install-app');
+  const installDialog = document.getElementById('install-dialog');
+  const installCloseBtn = document.getElementById('btn-install-close');
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+
   if (installBtn) {
+    if (isStandalone) {
+      installBtn.hidden = true;
+    }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
       installBtn.hidden = false;
     });
     installBtn.addEventListener('click', async () => {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      installBtn.hidden = true;
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        installBtn.hidden = true;
+      } else if (installDialog && typeof installDialog.showModal === 'function') {
+        installDialog.showModal();
+      }
     });
     window.addEventListener('appinstalled', () => {
       deferredInstallPrompt = null;
       installBtn.hidden = true;
+      if (installDialog?.open) installDialog.close();
+    });
+  }
+  if (installCloseBtn && installDialog) {
+    installCloseBtn.addEventListener('click', () => installDialog.close());
+    installDialog.addEventListener('click', (e) => {
+      if (e.target === installDialog) installDialog.close();
     });
   }
 }

@@ -1514,3 +1514,57 @@ kbd {
     scroll-behavior: auto !important;
   }
 }
+
+/* PWA Install Dialog */
+.install-dialog {
+  width: min(92vw, 420px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+}
+.install-dialog::backdrop {
+  background: rgba(31, 27, 24, 0.45);
+}
+.install-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.install-dialog-head h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+}
+.install-dialog-body {
+  padding: 16px 18px;
+  display: grid;
+  gap: 12px;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+}
+.install-dialog-body p {
+  margin: 0;
+}
+.install-card {
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-canvas);
+}
+.install-card strong {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--ink);
+}
+.install-card ol {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}

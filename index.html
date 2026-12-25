@@ -27,7 +27,7 @@
       </a>
 
       <div class="topbar-actions">
-        <button type="button" class="btn btn-primary btn-sm" id="btn-install-app" hidden>Cài App</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-install-app">Cài App</button>
         <div class="status-pill" id="server-status-badge" role="status" aria-live="polite">
           <span class="status-dot" id="server-status-dot" aria-hidden="true"></span>
           <span id="server-status-text">Đang kiểm tra...</span>
@@ -233,6 +233,32 @@
       <span>Dinh dưỡng tham chiếu Bảng TPTPVN 2017 &amp; USDA FDC</span>
     </div>
   </footer>
+
+  <dialog class="install-dialog" id="install-dialog" aria-labelledby="install-dialog-title">
+    <div class="install-dialog-head">
+      <h2 id="install-dialog-title">Cài FoodLens AI lên điện thoại</h2>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-install-close" aria-label="Đóng">Đóng</button>
+    </div>
+    <div class="install-dialog-body">
+      <p>Mở trang trên trình duyệt điện thoại rồi làm theo:</p>
+      <div class="install-card">
+        <strong>Android (Chrome / Edge / Cốc Cốc)</strong>
+        <ol>
+          <li>Bấm biểu tượng <strong>&#8942;</strong> (góc trên bên phải trình duyệt).</li>
+          <li>Chọn <strong>Thêm vào Màn hình chính</strong> hoặc <strong>Cài đặt ứng dụng</strong>.</li>
+          <li>Nhấn <strong>Cài đặt</strong> / <strong>Thêm</strong>.</li>
+        </ol>
+      </div>
+      <div class="install-card">
+        <strong>iPhone / iPad (Safari)</strong>
+        <ol>
+          <li>Mở bằng <strong>Safari</strong>.</li>
+          <li>Bấm nút <strong>Chia sẻ</strong> (ô vuông có mũi tên lên).</li>
+          <li>Chọn <strong>Thêm vào Màn hình chính</strong> &rarr; <strong>Thêm</strong>.</li>
+        </ol>
+      </div>
+    </div>
+  </dialog>
 
   <script type="module" src="./public/js/app.js"></script>
 </body>

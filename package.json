@@ -1,0 +1,18 @@
+{
+  "name": "foodlens-ai-pwa-v2",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vietnamese-first AI food recognition PWA with shared Node ESM backend core",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "node server/dev-server.mjs",
+    "start": "node server/dev-server.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "eval:fetch": "node eval/fetch-dataset.mjs",
+    "eval": "node eval/run-eval.mjs",
+    "build:embeddings": "node scripts/build-embeddings.mjs"
+  }
+}

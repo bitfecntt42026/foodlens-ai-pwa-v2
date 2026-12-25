@@ -1,3 +1,32 @@
 [build]
   publish = "."
   functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["data/**"]
+
+[[redirects]]
+  from = "/api/analyze"
+  to = "/.netlify/functions/analyze"
+  status = 200
+
+[[redirects]]
+  from = "/api/dishes"
+  to = "/.netlify/functions/dishes"
+  status = 200
+
+[[redirects]]
+  from = "/api/dishes/*"
+  to = "/.netlify/functions/dishes"
+  status = 200
+
+[[redirects]]
+  from = "/api/similar"
+  to = "/.netlify/functions/similar"
+  status = 200
+
+[[redirects]]
+  from = "/api/health"
+  to = "/.netlify/functions/dishes?health=1"
+  status = 200

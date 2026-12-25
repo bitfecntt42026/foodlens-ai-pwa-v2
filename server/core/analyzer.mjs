@@ -193,7 +193,15 @@ function buildMockDishResponse(sampleSlug, model) {
   };
 }
 
-function buildGeminiPayload({ prompt, mimeType, base64, useGrounding, includeThinking = true, includeJsonSchema = true }) {
+function buildGeminiPayload({
+  prompt,
+  mimeType,
+  base64,
+  useGrounding,
+  includeThinking = true,
+  includeJsonSchema = true,
+  includeMediaResolution = true,
+}) {
   const generationConfig = {
     temperature: 0.2,
   };
@@ -204,10 +212,14 @@ function buildGeminiPayload({ prompt, mimeType, base64, useGrounding, includeThi
   if (includeThinking) {
     generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
   }
+  if (includeMediaResolution) {
+    generationConfig.mediaResolution = 'MEDIA_RESOLUTION_MEDIUM';
+  }
 
   const body = {
     contents: [
       {
+        role: 'user',
         parts: [
           { text: prompt },
           {
@@ -325,7 +337,8 @@ export async function analyzeRequest({
   // 5. Semantic / exact cache lookup (skip if grounding or userHint requested)
   const imageHash = crypto.createHash('sha256').update(buffer).digest('hex');
   let imageVector = null;
-  if (!useGrounding && !userHint) {
+  const skipSemanticCache = body?.skipSemanticCache === true;
+  if (!useGrounding && !userHint && !skipSemanticCache) {
     const exactHit = semanticCache.getByHash(imageHash);
     if (exactHit) {
       return jsonResponse(200, {
@@ -341,22 +354,24 @@ export async function analyzeRequest({
       });
     }
 
-    imageVector = await embedImage(base64, mimeType, { apiKey, fetchImpl, env }).catch(() => null);
-    if (imageVector) {
-      const semHit = semanticCache.get(imageVector);
-      if (semHit) {
-        return jsonResponse(200, {
-          ok: true,
-          mode: 'live',
-          model,
-          cached: true,
-          cacheType: 'semantic',
-          similarity: semHit.similarity,
-          latencyMs: Date.now() - startedAt,
-          estimatedCostUsd: 0,
-          result: semHit.value.result,
-          grounding: semHit.value.grounding,
-        });
+    if (typeof semanticCache.size === 'function' && semanticCache.size() > 0) {
+      imageVector = await embedImage(base64, mimeType, { apiKey, fetchImpl, env }).catch(() => null);
+      if (imageVector) {
+        const semHit = semanticCache.get(imageVector);
+        if (semHit) {
+          return jsonResponse(200, {
+            ok: true,
+            mode: 'live',
+            model,
+            cached: true,
+            cacheType: 'semantic',
+            similarity: semHit.similarity,
+            latencyMs: Date.now() - startedAt,
+            estimatedCostUsd: 0,
+            result: semHit.value.result,
+            grounding: semHit.value.grounding,
+          });
+        }
       }
     }
   }
@@ -379,12 +394,13 @@ export async function analyzeRequest({
     });
     attempt = await callGeminiOnce({ endpoint, apiKey, payload: primaryPayload, timeoutMs, fetchImpl });
 
-    // Clean fallback if API rejects thinkingConfig or responseJsonSchema (e.g., combined with google_search)
+    // Clean fallback if API rejects thinkingConfig, responseJsonSchema, or mediaResolution
     if (!attempt.response.ok && attempt.response.status === 400) {
       const errMsg = String(attempt.json?.error?.message || '').toLowerCase();
       const mentionsThinking = errMsg.includes('thinking');
       const mentionsSchema = errMsg.includes('schema') || errMsg.includes('json') || errMsg.includes('tool');
-      if (mentionsThinking || mentionsSchema) {
+      const mentionsMedia = errMsg.includes('media');
+      if (mentionsThinking || mentionsSchema || mentionsMedia) {
         const fallbackPayload = buildGeminiPayload({
           prompt,
           mimeType,
@@ -392,8 +408,18 @@ export async function analyzeRequest({
           useGrounding,
           includeThinking: !mentionsThinking,
           includeJsonSchema: !mentionsSchema,
+          includeMediaResolution: !mentionsMedia,
         });
         attempt = await callGeminiOnce({ endpoint, apiKey, payload: fallbackPayload, timeoutMs, fetchImpl });
+      }
+    } else if (!attempt.response.ok && (attempt.response.status >= 500 || attempt.response.status === 429)) {
+      // Up to 2 retries with backoff on transient upstream 5xx / 429 demand spikes
+      for (const delayMs of [800, 1800]) {
+        await new Promise((r) => setTimeout(r, delayMs));
+        attempt = await callGeminiOnce({ endpoint, apiKey, payload: primaryPayload, timeoutMs, fetchImpl });
+        if (attempt.response.ok || (attempt.response.status < 500 && attempt.response.status !== 429)) {
+          break;
+        }
       }
     }
   } catch (err) {
@@ -426,13 +452,38 @@ export async function analyzeRequest({
     });
   }
 
-  const candidate = attempt.json?.candidates?.[0];
-  const rawText = (candidate?.content?.parts || [])
+  let candidate = attempt.json?.candidates?.[0];
+  let rawText = (candidate?.content?.parts || [])
     .map((part) => (typeof part?.text === 'string' ? part.text : ''))
     .join('\n')
     .trim();
 
-  const parsedObj = parseJsonFromText(rawText);
+  let parsedObj = parseJsonFromText(rawText);
+  if (!parsedObj) {
+    // Single retry if upstream returned truncated/non-JSON response
+    try {
+      const retryPayload = buildGeminiPayload({
+        prompt,
+        mimeType,
+        base64,
+        useGrounding,
+        includeThinking: true,
+        includeJsonSchema: true,
+      });
+      const retry = await callGeminiOnce({ endpoint, apiKey, payload: retryPayload, timeoutMs, fetchImpl });
+      if (retry.response.ok) {
+        candidate = retry.json?.candidates?.[0];
+        rawText = (candidate?.content?.parts || [])
+          .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+          .join('\n')
+          .trim();
+        parsedObj = parseJsonFromText(rawText);
+        if (parsedObj) attempt = retry;
+      }
+    } catch {
+      // ignore retry failure
+    }
+  }
   if (!parsedObj) {
     return jsonResponse(502, {
       error: 'Phản hồi từ Gemini không đúng định dạng JSON. Vui lòng thử lại.',
@@ -450,7 +501,7 @@ export async function analyzeRequest({
   const estimatedCostUsd =
     Math.round(((promptTokens * INPUT_USD_PER_1M + outputTokens * OUTPUT_USD_PER_1M) / 1_000_000) * 1e7) / 1e7;
 
-  if (!useGrounding && !userHint && enriched.isFood) {
+  if (!useGrounding && !userHint && !skipSemanticCache && enriched.isFood) {
     semanticCache.setByHash(imageHash, { result: enriched, grounding });
     if (imageVector) {
       semanticCache.set(imageVector, { result: enriched, grounding });

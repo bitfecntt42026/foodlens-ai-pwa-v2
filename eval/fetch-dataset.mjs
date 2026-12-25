@@ -38,7 +38,7 @@ export const ALLOWED_LICENSES = [
 const ACCEPTED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 const BLOCKED_FILENAME_RE =
-  /(logo|icon|flag|map|locator|coat_of_arms|symbol|ambox|stub|edit-clear|question_book|commons-logo|wiki|diagram|chart|poster|menu|sign|text|stamp|drawing|sketch|cartoon|illustration)/i;
+  /(logo|icon|flag|map|locator|coat_of_arms|symbol|ambox|stub|edit-clear|question_book|commons-logo|wiki|diagram|chart|poster|menu|sign|text|stamp|drawing|sketch|cartoon|illustration|painting|pizzeria|restaurant|building|exterior|street|festival|museum|portrait|shop|store|noodle-bar|rairaiken)/i;
 
 const LOCAL_SAMPLES = [
   {

@@ -8,7 +8,9 @@ export function redactSecrets(message, apiKey = '') {
   if (apiKey) {
     text = text.split(apiKey).join('[REDACTED]');
   }
-  return text.replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED]');
+  return text
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED]')
+    .replace(/AQ\.[0-9A-Za-z._-]{16,}/g, '[REDACTED]');
 }
 
 export function sanitizeHttpUrl(rawUrl) {

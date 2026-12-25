@@ -1,65 +1,62 @@
-# FoodLens AI v2 — Evaluation Report (Offline / Mock Mode)
+# FoodLens AI v2 — Live Evaluation Report
 
-- **Generated at**: `2026-12-25T13:16:36.207Z`
-- **Mode**: `offline/mock` (`npm run eval`)
-- **Configured model**: `gemini-3.5-flash-lite`
-- **Dataset size**: **36** images (`vn_dish=21`, `intl_dish=8`, `non_food=4`, `blur_case=3`)
-- **Licenses**: Local repo sample asset: 6, CC0: 2, CC BY-SA 4.0: 19, CC BY 4.0: 2, Public domain: 7
+- **Generated at**: `2026-12-25T13:35:44.026Z`
+- **Mode**: `live` (`npm run eval --live`)
+- **Model**: `gemini-3.5-flash-lite`
+- **Dataset size**: **36** images (100% allowed licenses)
+- **Blur Pre-Check**: 6/6 (PASS)
 
-## 1. Offline / Mock Verification Results
+## MVP Threshold Summary
 
-| Check | Result | Target | Status |
-|-------|--------|--------|--------|
-| Dataset Count & Magic Bytes | 36/36 valid | >= 30 valid images | PASS |
-| Legal License Compliance | 36/36 (100% allowed) | 100% (CC0 / PD / CC BY 4.0 / CC BY-SA 4.0 / Local) | PASS |
-| Tier-1 Similar Dishes Recall@5 | **100%** (15/15) | >= 80% | PASS |
-| Blur Pre-Check (Sharp >= 45, Blur < 45) | **6/6** | 100% (6/6) | PASS |
-| Mock Pipeline JSON Schema Compliance | **100%** (29/29) | >= 99% | PASS |
-| Non-Food Schema Rejection | **100%** (4/4) | >= 95% | PASS |
+| Metric | Live Result | MVP Threshold | Status |
+|--------|-------------|---------------|--------|
+| Top-1 Accuracy | **96.6% (28/29)** | >= 80% | PASS |
+| Top-3 Accuracy | **96.6% (28/29)** | >= 92% | PASS |
+| Top-5 Accuracy | **96.6% (28/29)** | >= 95% | PASS |
+| Non-Food Rejection | **100% (4/4)** | >= 95% | PASS |
+| Recall@5 Similar Dishes | **100% (15/15)** | >= 80% | PASS |
+| JSON Schema Compliance | **100% (36/36)** | >= 99% | PASS |
+| P50 Latency | **5.67s** | <= 3.5s | FAIL |
+| P95 Latency | **7.9s** | <= 7.5s | FAIL |
+| Cost per 1,000 requests | **$0.2605** | <= $2.50 | PASS |
 
-### Blur Pre-Check Details (`computeBlurMetricsFromRgba`)
+## Per-Image Breakdown
 
-| Image | Expected Blurry | Blur Score | Brightness | Detected Blurry | Status |
-|-------|-----------------|------------|------------|-----------------|--------|
-| `sample-pho-bo.jpg` | No | 1072.8 | 127.6 | No | PASS |
-| `sample-banh-mi.jpg` | No | 833.9 | 133.9 | No | PASS |
-| `sample-com-tam.jpg` | No | 1504.8 | 139.1 | No | PASS |
-| `blur-pho-bo.jpg` | Yes | 3.1 | 127.6 | Yes | PASS |
-| `blur-banh-mi.jpg` | Yes | 3.1 | 134 | Yes | PASS |
-| `blur-com-tam.jpg` | Yes | 3.3 | 138.8 | Yes | PASS |
-
-### Tier-1 Similar Dishes Recall@5 Breakdown
-
-| Query Dish | Expected Similar | Returned Top-5 | Hit |
-|------------|------------------|----------------|-----|
-| `pho-bo` | `pho-ga`, `bun-bo-hue` | `pho-ga`, `hu-tieu-my-tho`, `hu-tieu-nam-vang`, `bun-bo-hue`, `banh-canh-cua` | YES |
-| `bun-bo-hue` | `bun-rieu`, `bun-mam`, `pho-bo` | `bun-mam`, `bun-rieu`, `bun-oc`, `bun-ca`, `pho-bo` | YES |
-| `bun-cha` | `bun-thit-nuong`, `bun-dau-mam-tom` | `bun-thit-nuong`, `bun-dau-mam-tom`, `cha-ca-la-vong`, `cao-lau`, `pad-thai` | YES |
-| `hu-tieu-nam-vang` | `hu-tieu-my-tho`, `banh-canh-cua` | `hu-tieu-my-tho`, `banh-canh-cua`, `bun-mam`, `pho-ga`, `ramen` | YES |
-| `mi-quang` | `banh-canh-cua`, `bun-bo-hue`, `cao-lau` | `banh-canh-cua`, `hu-tieu-nam-vang`, `bun-bo-hue`, `pho-ga`, `bun-rieu` | YES |
-| `com-tam` | `com-ga-hoi-an`, `com-chien-duong-chau`, `com-nieu` | `com-chien-duong-chau`, `com-ga-hoi-an`, `bibimbap`, `com-nieu`, `bun-cha` | YES |
-| `banh-xeo` | `banh-khot`, `banh-cuon` | `banh-khot`, `banh-bot-loc`, `banh-beo`, `banh-cuon`, `goi-cuon` | YES |
-| `goi-cuon` | `cha-gio`, `nem-nuong-nha-trang` | `nem-nuong-nha-trang`, `cha-gio`, `banh-xeo`, `sushi`, `banh-khot` | YES |
-| `canh-chua-ca` | `tom-yum`, `lau-thai-hai-san` | `kimchi-jjigae`, `tom-yum`, `lau-thai-hai-san`, `ca-kho-to`, `bo-luc-lac` | YES |
-| `ca-kho-to` | `thit-kho-tau`, `bo-kho` | `thit-kho-tau`, `bo-kho`, `bo-luc-lac`, `canh-chua-ca`, `com-nieu` | YES |
-| `ramen` | `pho-bo`, `hu-tieu-nam-vang`, `pho-ga` | `hu-tieu-nam-vang`, `hu-tieu-my-tho`, `banh-canh-cua`, `pho-ga`, `pho-bo` | YES |
-| `pad-thai` | `bun-thit-nuong`, `cao-lau`, `bun-cha` | `bun-thit-nuong`, `cha-ca-la-vong`, `bun-dau-mam-tom`, `cao-lau`, `bun-cha` | YES |
-| `pizza-margherita` | `spaghetti-bolognese`, `beef-burger` | `spaghetti-bolognese`, `beef-burger`, `bun-oc`, `bun-ca`, `bun-rieu` | YES |
-| `beef-burger` | `banh-mi`, `pizza-margherita` | `spaghetti-bolognese`, `pizza-margherita`, `bo-luc-lac`, `banh-mi`, `bo-kho` | YES |
-| `bibimbap` | `com-tam`, `com-chien-duong-chau`, `com-ga-hoi-an` | `com-chien-duong-chau`, `com-tam`, `com-ga-hoi-an`, `com-nieu`, `bo-luc-lac` | YES |
-
-## 2. Live Gemini MVP Thresholds
-
-> Chờ `GEMINI_API_KEY` để chạy `npm run eval --live`
-
-| Metric | MVP Threshold | Live Result | Status |
-|--------|---------------|-------------|--------|
-| Top-1 Accuracy | >= 80% | — | Chờ GEMINI_API_KEY để chạy `npm run eval --live` |
-| Top-3 Accuracy | >= 92% | — | Chờ GEMINI_API_KEY để chạy `npm run eval --live` |
-| Top-5 Accuracy | >= 95% | — | Chờ GEMINI_API_KEY để chạy `npm run eval --live` |
-| Non-Food Rejection | >= 95% | — | Chờ GEMINI_API_KEY để chạy `npm run eval --live` |
-| Recall@5 Similar Dishes (Tier-1) | >= 80% | **100%** | PASS (Offline Catalog) |
-| JSON Schema Compliance | >= 99% | — | Chờ GEMINI_API_KEY để chạy `npm run eval --live` |
-| P50 Latency | <= 3.5s | — | Chờ GEMINI_API_KEY để chạy `npm run eval --live` |
-| P95 Latency | <= 7.5s | — | Chờ GEMINI_API_KEY để chạy `npm run eval --live` |
-| Cost per 1,000 requests | <= $2.50 | — | Chờ GEMINI_API_KEY để chạy `npm run eval --live` |
+| Image | Group | Ground Truth | Predicted | Schema | Latency (ms) | Outcome |
+|-------|-------|--------------|-----------|--------|--------------|---------|
+| `sample-pho-bo.jpg` | vn_dish | `pho-bo` | `pho-bo` | OK | 4364 | TOP1 |
+| `sample-banh-mi.jpg` | vn_dish | `banh-mi` | `banh-mi` | OK | 5639 | TOP1 |
+| `sample-com-tam.jpg` | vn_dish | `com-tam` | `com-tam` | OK | 5044 | TOP1 |
+| `vn-pho-bo.jpg` | vn_dish | `pho-bo` | `pho-bo` | OK | 3163 | TOP1 |
+| `vn-pho-ga.jpg` | vn_dish | `pho-ga` | `pho-ga` | OK | 4415 | TOP1 |
+| `vn-bun-bo-hue.jpg` | vn_dish | `bun-bo-hue` | `bun-bo-hue` | OK | 3636 | TOP1 |
+| `vn-bun-rieu.jpg` | vn_dish | `bun-rieu` | `bun-rieu` | OK | 3698 | TOP1 |
+| `vn-bun-cha.jpg` | vn_dish | `bun-cha` | `bun-cha` | OK | 4634 | TOP1 |
+| `vn-bun-thit-nuong.jpg` | vn_dish | `bun-thit-nuong` | `bun-thit-nuong` | OK | 3630 | TOP1 |
+| `vn-bun-dau-mam-tom.jpg` | vn_dish | `bun-dau-mam-tom` | `bun-dau-mam-tom` | OK | 6814 | TOP1 |
+| `vn-hu-tieu-nam-vang.jpg` | vn_dish | `hu-tieu-nam-vang` | `hu-tieu-nam-vang` | OK | 6910 | TOP1 |
+| `vn-banh-canh-cua.jpg` | vn_dish | `banh-canh-cua` | `banh-canh-cua` | OK | 6444 | TOP1 |
+| `vn-mi-quang.jpg` | vn_dish | `mi-quang` | `mi-quang` | OK | 6693 | TOP1 |
+| `vn-cao-lau.jpg` | vn_dish | `cao-lau` | `cao-lau` | OK | 10290 | TOP1 |
+| `vn-banh-xeo.jpg` | vn_dish | `banh-xeo` | `banh-xeo` | OK | 3992 | TOP1 |
+| `vn-banh-cuon.jpg` | vn_dish | `banh-cuon` | `banh-cuon` | OK | 7048 | TOP1 |
+| `vn-goi-cuon.jpg` | vn_dish | `goi-cuon` | `goi-cuon` | OK | 3749 | TOP1 |
+| `vn-cha-gio.jpg` | vn_dish | `cha-gio` | `cha-gio` | OK | 3504 | TOP1 |
+| `vn-bo-kho.jpg` | vn_dish | `bo-kho` | `bo-kho` | OK | 6101 | TOP1 |
+| `vn-canh-chua-ca.jpg` | vn_dish | `canh-chua-ca` | `canh-chua-ca` | OK | 5674 | TOP1 |
+| `vn-xoi-man.jpg` | vn_dish | `xoi-man` | `xoi-man` | OK | 4678 | TOP1 |
+| `intl-ramen.jpg` | intl_dish | `ramen` | `bibimbap` | OK | 6691 | MISS(bibimbap) |
+| `intl-sushi.jpg` | intl_dish | `sushi` | `sushi` | OK | 6778 | TOP1 |
+| `intl-pad-thai.jpg` | intl_dish | `pad-thai` | `pad-thai` | OK | 6505 | TOP1 |
+| `intl-bibimbap.jpg` | intl_dish | `bibimbap` | `bibimbap` | OK | 6822 | TOP1 |
+| `intl-pizza-margherita.jpg` | intl_dish | `pizza-margherita` | `pizza-margherita` | OK | 4147 | TOP1 |
+| `intl-spaghetti-bolognese.jpg` | intl_dish | `spaghetti-bolognese` | `spaghetti-bolognese` | OK | 6261 | TOP1 |
+| `intl-beef-burger.jpg` | intl_dish | `beef-burger` | `beef-burger` | OK | 6001 | TOP1 |
+| `intl-caesar-salad.png` | intl_dish | `caesar-salad` | `caesar-salad` | OK | 3672 | TOP1 |
+| `nonfood-laptop.jpg` | non_food | `non-food` | `non-food` | OK | 2816 | REJECTED |
+| `nonfood-keyboard.jpg` | non_food | `non-food` | `non-food` | OK | 6240 | REJECTED |
+| `nonfood-bicycle.jpg` | non_food | `non-food` | `non-food` | OK | 4825 | REJECTED |
+| `nonfood-wristwatch.jpg` | non_food | `non-food` | `non-food` | OK | 6109 | REJECTED |
+| `blur-pho-bo.jpg` | blur_case | `pho-bo` | `pho-bo` | OK | 6807 | BLUR_CASE(pho-bo) |
+| `blur-banh-mi.jpg` | blur_case | `banh-mi` | `banh-mi` | OK | 6072 | BLUR_CASE(banh-mi) |
+| `blur-com-tam.jpg` | blur_case | `com-tam` | `com-tam` | OK | 7896 | BLUR_CASE(com-tam) |

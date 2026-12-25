@@ -370,6 +370,26 @@ function extractPredictedSlugs(result) {
   return slugs;
 }
 
+function compressEvalImageBase64(imagePath, maxDim = 800, quality = 78) {
+  const pyCode = `
+import sys, io
+from PIL import Image
+im = Image.open(sys.argv[1]).convert("RGB")
+w, h = im.size
+max_d = int(sys.argv[2])
+if max(w, h) > max_d:
+    scale = max_d / float(max(w, h))
+    im = im.resize((max(1, round(w * scale)), max(1, round(h * scale))), Image.Resampling.LANCZOS)
+buf = io.BytesIO()
+im.save(buf, format="JPEG", quality=int(sys.argv[3]), optimize=True)
+sys.stdout.buffer.write(buf.getvalue())
+`;
+  const jpegBuf = execFileSync('python3', ['-c', pyCode, imagePath, String(maxDim), String(quality)], {
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  return jpegBuf.toString('base64');
+}
+
 async function runLiveEvaluation(datasetEval, similarEval, blurEval) {
   const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
@@ -403,7 +423,8 @@ async function runLiveEvaluation(datasetEval, similarEval, blurEval) {
   for (let i = 0; i < images.length; i++) {
     const img = images[i];
     const filePath = path.join(DATASET_DIR, img.filename);
-    const base64 = fs.readFileSync(filePath).toString('base64');
+    const base64 = compressEvalImageBase64(filePath, 800, 78);
+    if (i > 0) await new Promise((r) => setTimeout(r, 250));
 
     const res = await analyzeRequest({
       body: { base64 },

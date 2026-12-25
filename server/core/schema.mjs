@@ -1,37 +1,17 @@
 export const DISH_RESPONSE_JSON_SCHEMA = {
   type: 'object',
   properties: {
-    isFood: {
-      type: 'boolean',
-      description: 'true nếu ảnh chứa đồ ăn hoặc thức uống; false nếu là người, đồ vật, phong cảnh, tài liệu...',
-    },
-    nonFoodReason: {
-      type: 'string',
-      description: 'Lý do ngắn gọn bằng tiếng Việt khi isFood=false; để chuỗi rỗng nếu isFood=true.',
-    },
-    isMultiDish: {
-      type: 'boolean',
-      description: 'true nếu ảnh có từ 2 món ăn riêng biệt trở lên trong cùng khung hình.',
-    },
-    dishName: { type: 'string', description: 'Tên món ăn chính bằng tiếng Việt.' },
-    englishName: { type: 'string', description: 'Tên tiếng Anh tương ứng.' },
-    matchedSlug: {
-      type: 'string',
-      description: 'Slug chuẩn nếu khớp danh mục (ví dụ pho-bo, bun-bo-hue, banh-mi), hoặc chuỗi rỗng.',
-    },
-    origin: { type: 'string', description: 'Vùng miền Việt Nam hoặc quốc gia.' },
-    confidenceScore: {
-      type: 'number',
-      minimum: 0,
-      maximum: 1,
-      description: 'Độ tin cậy từ 0.0 đến 1.0.',
-    },
-    confidenceLabel: {
-      type: 'string',
-      enum: ['Cao', 'Trung bình', 'Thấp'],
-    },
-    description: { type: 'string', description: 'Mô tả 2-3 câu về món ăn và đặc trưng nhận diện.' },
-    servingSize: { type: 'string', description: 'Khẩu phần ước tính (ví dụ: 1 tô ~500 g).' },
+    isFood: { type: 'boolean' },
+    nonFoodReason: { type: 'string' },
+    isMultiDish: { type: 'boolean' },
+    dishName: { type: 'string' },
+    englishName: { type: 'string' },
+    matchedSlug: { type: 'string' },
+    origin: { type: 'string' },
+    confidenceScore: { type: 'number', minimum: 0, maximum: 1 },
+    confidenceLabel: { type: 'string', enum: ['Cao', 'Trung bình', 'Thấp'] },
+    description: { type: 'string' },
+    servingSize: { type: 'string' },
     calories: { type: 'number', minimum: 0 },
     proteinG: { type: 'number', minimum: 0 },
     carbsG: { type: 'number', minimum: 0 },
@@ -59,10 +39,7 @@ export const DISH_RESPONSE_JSON_SCHEMA = {
       },
       required: ['prepMinutes', 'cookMinutes', 'difficulty', 'steps', 'tips'],
     },
-    allergens: {
-      type: 'array',
-      items: { type: 'string' },
-    },
+    allergens: { type: 'array', items: { type: 'string' } },
     topCandidates: {
       type: 'array',
       maxItems: 3,
@@ -79,7 +56,6 @@ export const DISH_RESPONSE_JSON_SCHEMA = {
     },
     items: {
       type: 'array',
-      description: 'Danh sách từng món khi isMultiDish=true; mảng rỗng nếu chỉ có 1 món hoặc không phải đồ ăn.',
       items: {
         type: 'object',
         properties: {

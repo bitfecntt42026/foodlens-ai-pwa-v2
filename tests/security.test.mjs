@@ -94,9 +94,11 @@ describe('Security & Config Allowlist', () => {
     assert.equal(limiter.check('1.2.3.4', 12_000).allowed, true);
   });
 
-  it('redacts Gemini API keys and blocks non-http URLs', () => {
+  it('redacts Gemini API keys (AIza and AQ.) and blocks non-http URLs', () => {
     const redacted = redactSecrets('Failed with AIzaSyDemoSecretKey1234567890', 'AIzaSyDemoSecretKey1234567890');
     assert.equal(redacted.includes('AIza'), false);
+    const redactedAq = redactSecrets('Failed with AQ.Ab8DemoSecretKey1234567890abcdef');
+    assert.equal(redactedAq.includes('AQ.Ab8'), false);
     assert.equal(sanitizeHttpUrl('javascript:alert(1)'), null);
     assert.equal(sanitizeHttpUrl('https://vi.wikipedia.org/wiki/Ph%E1%BB%9F'), 'https://vi.wikipedia.org/wiki/Ph%E1%BB%9F');
   });

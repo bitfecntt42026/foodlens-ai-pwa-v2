@@ -36,5 +36,5 @@
 - [x] Start `npm run dev` (`http://localhost:8888`) and verify via real browser (1440px Desktop & 390px Mobile, 0 console/404/overflow, sample dish, serving multiplier, similar dish click, 50-dish search)
 - [x] Run 5-axis code review & OWASP security audit (`research` subagent) and refresh `README.md`
 - [x] Re-run `npm test` (41/41 pass) and `npm run eval` (offline pass)
-- [x] Update `STATUS.md` with full evidence + single batched request for `GEMINI_API_KEY`
-- [ ] Run `npm run build:embeddings` and `npm run eval --live` *(chờ chủ đầu tư cung cấp `GEMINI_API_KEY`)*
+- [x] Update `STATUS.md` with full evidence + live benchmark results
+- [x] Run `npm run build:embeddings` (50/50 dishes, 768d) and `npm run eval --live` (36 legal images)

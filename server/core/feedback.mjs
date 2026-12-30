@@ -10,6 +10,8 @@ import {
 import {
   createRateLimiter,
   detectImageMagicBytes,
+  hasDangerousKeys,
+  isValidBase64,
   validateOrigin,
 } from './security.mjs';
 import { jsonResponse } from './analyzer.mjs';
@@ -62,7 +64,7 @@ export function handleFeedbackRequest({
     );
   }
 
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || hasDangerousKeys(body)) {
     return jsonResponse(400, {
       error: 'Dữ liệu JSON không hợp lệ.',
       code: 'INVALID_JSON',
@@ -109,6 +111,12 @@ export function handleFeedbackRequest({
     if (rawB64.length > Math.ceil((MAX_IMAGE_BYTES * 4) / 3) + 8) {
       return jsonResponse(413, { error: 'Ảnh góp ý vượt quá 4 MB.', code: 'PAYLOAD_TOO_LARGE' });
     }
+    if (!isValidBase64(rawB64)) {
+      return jsonResponse(400, {
+        error: 'Chuỗi base64 ảnh góp ý không hợp lệ.',
+        code: 'INVALID_BASE64',
+      });
+    }
     const buf = Buffer.from(rawB64, 'base64');
     if (buf.length > MAX_IMAGE_BYTES) {
       return jsonResponse(413, { error: 'Ảnh góp ý vượt quá 4 MB.', code: 'PAYLOAD_TOO_LARGE' });
@@ -149,17 +157,29 @@ export function handleFeedbackRequest({
     });
   }
 
-  fs.mkdirSync(storageDir, { recursive: true });
-  if (imageBuffer && detectedMime) {
-    const imagesDir = path.join(storageDir, 'images');
-    fs.mkdirSync(imagesDir, { recursive: true });
-    const ext = MIME_EXT[detectedMime] || 'jpg';
-    const imageFile = `${id}.${ext}`;
-    fs.writeFileSync(path.join(imagesDir, imageFile), imageBuffer);
-    record.imageFile = `images/${imageFile}`;
-  }
+  try {
+    const resolvedStorageDir = path.resolve(storageDir);
+    fs.mkdirSync(resolvedStorageDir, { recursive: true });
+    if (imageBuffer && detectedMime) {
+      const imagesDir = path.join(resolvedStorageDir, 'images');
+      fs.mkdirSync(imagesDir, { recursive: true });
+      const ext = MIME_EXT[detectedMime] || 'jpg';
+      const imageFile = `${id}.${ext}`;
+      const imagePath = path.resolve(imagesDir, imageFile);
+      if (!imagePath.startsWith(imagesDir + path.sep)) {
+        return jsonResponse(400, { error: 'Đường dẫn tệp không hợp lệ.', code: 'INVALID_PATH' });
+      }
+      fs.writeFileSync(imagePath, imageBuffer);
+      record.imageFile = `images/${imageFile}`;
+    }
 
-  fs.appendFileSync(path.join(storageDir, 'feedback.jsonl'), JSON.stringify(record) + '\n', 'utf8');
+    fs.appendFileSync(path.join(resolvedStorageDir, 'feedback.jsonl'), JSON.stringify(record) + '\n', 'utf8');
+  } catch {
+    return jsonResponse(500, {
+      error: 'Không thể lưu góp ý lúc này. Vui lòng thử lại sau.',
+      code: 'STORAGE_WRITE_FAILED',
+    });
+  }
 
   return jsonResponse(200, {
     ok: true,

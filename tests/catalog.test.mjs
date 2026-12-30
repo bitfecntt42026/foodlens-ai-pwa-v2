@@ -273,4 +273,40 @@ describe('Catalog Search, Matching, Similarity & Enrichment', () => {
     assert.ok(openVocab.recipe && openVocab.recipe.steps.length === 3);
     assert.ok(openVocab.allergens.includes('Hải sản / Giáp xác'));
   });
+
+  it('enrichAnalysisWithCatalog maps Nem lụi alias and falls back to topCandidates[0..1] when score >= 0.50', () => {
+    assert.equal(matchDish('Nem lụi')?.slug, 'nem-nuong-nha-trang');
+
+    const fallbackHit = enrichAnalysisWithCatalog({
+      isFood: true,
+      dishName: 'Món cuốn thịt nướng đặc biệt',
+      englishName: 'Special grilled skewer plate',
+      matchedSlug: '',
+      confidenceScore: 0.72,
+      ingredients: [],
+      recipe: null,
+      allergens: [],
+      topCandidates: [
+        { dishName: 'Bún Chả Hà Nội', score: 0.55, cue: 'Thịt nướng chả' },
+      ],
+    });
+    assert.equal(fallbackHit.matchedSlug, 'bun-cha');
+    assert.ok(fallbackHit.recipe && fallbackHit.recipe.steps.length >= 3);
+
+    const lowScoreNoFallback = enrichAnalysisWithCatalog({
+      isFood: true,
+      dishName: 'Laksa Singapore',
+      englishName: 'Singapore Laksa',
+      matchedSlug: '',
+      confidenceScore: 0.85,
+      ingredients: [{ name: 'Nước cốt dừa', amount: '200 ml' }],
+      recipe: null,
+      allergens: [],
+      topCandidates: [
+        { dishName: 'Laksa Singapore', score: 0.85, cue: 'Nước cốt dừa cay' },
+        { dishName: 'Bún Bò Huế', score: 0.35, cue: 'Nước cay' },
+      ],
+    });
+    assert.equal(lowScoreNoFallback.matchedSlug, '');
+  });
 });

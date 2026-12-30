@@ -425,11 +425,27 @@ export function enrichAnalysisWithCatalog(normalizedResult) {
     };
   }
 
-  const matched =
+  const directMatched =
     getDishBySlug(normalizedResult.matchedSlug) ||
     matchDish(normalizedResult.matchedSlug) ||
     matchDish(normalizedResult.dishName) ||
     matchDish(normalizedResult.englishName);
+
+  // Open-vocab fallback: if primary dishName misses catalog, adopt topCandidates[0..1] when it maps cleanly with score >= 0.50
+  let matched = directMatched;
+  if (!matched && Array.isArray(normalizedResult.topCandidates)) {
+    for (const cand of normalizedResult.topCandidates.slice(0, 2)) {
+      if ((Number(cand?.score) || 0) < 0.5) continue;
+      const candMatch =
+        getDishBySlug(cand.slug) ||
+        matchDish(cand.slug) ||
+        matchDish(cand.dishName);
+      if (candMatch) {
+        matched = candMatch;
+        break;
+      }
+    }
+  }
 
   const hasIngredients =
     Array.isArray(normalizedResult.ingredients) && normalizedResult.ingredients.length > 0;

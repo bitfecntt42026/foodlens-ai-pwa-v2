@@ -1,10 +1,11 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAppServer } from '../server/dev-server.mjs';
+import { analyzeRequest, fuseMultimodalCandidates } from '../server/core/analyzer.mjs';
+import { SemanticCache } from '../server/core/embeddings.mjs';
 import { createRateLimiter } from '../server/core/security.mjs';
 
 function makeValidJpegBase64(tagByte = 0x01) {
-  // Minimal valid JPEG magic bytes (>= 12 bytes) with unique trailing byte to avoid cache collisions
   const buf = Buffer.from([
     0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46,
     0x49, 0x46, 0x00, 0x01, 0x01, tagByte, 0xff, 0xd9,
@@ -24,8 +25,8 @@ function makeGeminiResponse(resultObj, groundingMetadata = null) {
   return {
     candidates: [candidate],
     usageMetadata: {
-      promptTokenCount: 1200,
-      candidatesTokenCount: 350,
+      promptTokenCount: 900,
+      candidatesTokenCount: 160,
     },
   };
 }
@@ -37,10 +38,8 @@ function makeBaseDishPayload(overrides = {}) {
     isMultiDish: false,
     dishName: 'Phở Bò',
     englishName: 'Vietnamese Beef Noodle Soup',
-    matchedSlug: 'pho-bo',
     origin: 'Miền Bắc, Việt Nam',
     confidenceScore: 0.94,
-    confidenceLabel: 'Cao',
     description: 'Phở bò truyền thống nước dùng xương bò ninh thảo mộc.',
     servingSize: '1 tô (~520 g)',
     calories: 460,
@@ -49,16 +48,10 @@ function makeBaseDishPayload(overrides = {}) {
     fatG: 12,
     fiberG: 3,
     ingredients: [{ name: 'Bánh phở tươi', amount: '160 g' }],
-    recipe: {
-      prepMinutes: 20,
-      cookMinutes: 90,
-      difficulty: 'Trung bình',
-      steps: ['Ninh xương bò thảo mộc.', 'Trụng bánh phở và chan nước dùng nóng.'],
-      tips: 'Chần xương trước khi ninh.',
-    },
-    allergens: ['Đậu nành'],
     topCandidates: [
-      { slug: 'pho-bo', dishName: 'Phở Bò', score: 0.94, cue: 'Bánh phở dẹt, nước dùng trong' },
+      { dishName: 'Phở Bò', score: 0.94, cue: 'Bánh phở dẹt, nước dùng trong' },
+      { dishName: 'Phở Gà', score: 0.22, cue: 'Bánh phở dẹt' },
+      { dishName: 'Hủ Tiếu Nam Vang', score: 0.12, cue: 'Nước dùng trong' },
     ],
     items: [],
     ...overrides,
@@ -120,13 +113,13 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  it('GET /api/health returns ok, default model, and 100-dish catalogCount', async () => {
+  it('GET /api/health returns ok, default model, and 125-dish catalogCount', async () => {
     const res = await fetch(`${baseUrl}/api/health`);
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.ok, true);
     assert.equal(body.model, 'gemini-3.5-flash-lite');
-    assert.equal(body.catalogCount, 100);
+    assert.equal(body.catalogCount, 125);
   });
 
   it('GET /api/dishes, /api/dishes/pho-bo, and /api/dishes/nope work correctly', async () => {
@@ -134,7 +127,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     assert.equal(listRes.status, 200);
     const listBody = await listRes.json();
     assert.equal(listBody.ok, true);
-    assert.equal(listBody.count, 100);
+    assert.equal(listBody.count, 125);
 
     const detailRes = await fetch(`${baseUrl}/api/dishes/pho-bo`);
     assert.equal(detailRes.status, 200);
@@ -160,7 +153,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     assert.ok(body.similarDishes.every((d) => d.slug !== 'pho-bo'));
   });
 
-  it('POST /api/analyze single VN dish uses structured outputs, LOW thinking, and no tools by default', async () => {
+  it('POST /api/analyze single VN dish uses compact structured outputs, LOW thinking, open-vocab prompt, and server-side recipe enrichment', async () => {
     capturedGenerateRequests = [];
     nextGeminiReply = makeGeminiResponse(makeBaseDishPayload());
 
@@ -172,27 +165,32 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.ok, true);
+    assert.equal(body.schemaValid, true);
     assert.equal(body.result.matchedSlug, 'pho-bo');
     assert.equal(body.result.needsDisambiguation, false);
+    assert.ok(body.result.recipe && body.result.recipe.steps.length >= 3);
+    assert.ok(body.result.allergens.length > 0);
 
     assert.equal(capturedGenerateRequests.length, 1);
     const sent = capturedGenerateRequests[0].body;
     assert.equal(sent.generationConfig.responseMimeType, 'application/json');
     assert.ok(sent.generationConfig.responseJsonSchema);
+    assert.equal(sent.generationConfig.responseJsonSchema.properties.recipe, undefined);
     assert.equal(sent.generationConfig.thinkingConfig.thinkingLevel, 'LOW');
     assert.equal(sent.tools, undefined);
+
+    const promptText = sent.contents[0].parts[0].text;
+    assert.ok(!promptText.includes('pho-bo, pho-ga, bun-bo-hue'), 'Prompt must not dump hardcoded catalog slugs');
   });
 
-  it('POST /api/analyze marks confusing noodle dish (confidence 0.61) as needsDisambiguation', async () => {
+  it('POST /api/analyze marks confusing noodle dish (confidence 0.61) as needsDisambiguation and <0.60 as isUncertain', async () => {
     nextGeminiReply = makeGeminiResponse(
       makeBaseDishPayload({
         dishName: 'Bún Bò Huế',
-        matchedSlug: 'bun-bo-hue',
-        confidenceScore: 0.61,
-        confidenceLabel: 'Trung bình',
+        confidenceScore: 0.58,
         topCandidates: [
-          { slug: 'bun-bo-hue', dishName: 'Bún Bò Huế', score: 0.61, cue: 'Sợi bún to, nước đỏ sả' },
-          { slug: 'bun-rieu', dishName: 'Bún Riêu Cua', score: 0.31, cue: 'Nước đỏ cà chua' },
+          { dishName: 'Bún Bò Huế', score: 0.58, cue: 'Sợi bún to, nước đỏ sả' },
+          { dishName: 'Bún Riêu Cua', score: 0.31, cue: 'Nước đỏ cà chua' },
         ],
       })
     );
@@ -205,7 +203,8 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.result.needsDisambiguation, true);
-    assert.equal(body.result.confidenceScore, 0.61);
+    assert.equal(body.result.isUncertain, true);
+    assert.equal(body.result.confidenceScore, 0.58);
   });
 
   it('POST /api/analyze sums calories for multi-dish meals', async () => {
@@ -213,12 +212,10 @@ describe('FoodLens AI v2 HTTP API integration', () => {
       makeBaseDishPayload({
         isMultiDish: true,
         dishName: 'Mâm cơm Việt Nam',
-        matchedSlug: '',
-        calories: 100, // deliberately mismatched so normalization sums items
+        calories: 100,
         items: [
           {
             dishName: 'Cơm tấm sườn',
-            slug: 'com-tam',
             servingSize: '1 đĩa',
             calories: 550,
             proteinG: 28,
@@ -228,7 +225,6 @@ describe('FoodLens AI v2 HTTP API integration', () => {
           },
           {
             dishName: 'Gỏi cuốn tôm thịt',
-            slug: 'goi-cuon',
             servingSize: '2 cuốn',
             calories: 190,
             proteinG: 14,
@@ -249,6 +245,8 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     const body = await res.json();
     assert.equal(body.result.isMultiDish, true);
     assert.equal(body.result.items.length, 2);
+    assert.equal(body.result.items[0].slug, 'com-tam');
+    assert.equal(body.result.items[1].slug, 'goi-cuon');
     assert.equal(body.result.calories, 740);
   });
 
@@ -258,7 +256,6 @@ describe('FoodLens AI v2 HTTP API integration', () => {
         isFood: false,
         nonFoodReason: 'Ảnh chụp bàn phím máy tính, không có đồ ăn.',
         dishName: 'Không phải món ăn',
-        matchedSlug: '',
         calories: 250,
       })
     );
@@ -302,6 +299,120 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     assert.ok(body.grounding.searchSuggestions.length >= 1);
   });
 
+  it('sets schemaValid: true on BOTH exact and semantic cache hits, runs embedImage in parallel, and retries HTTP 429', async () => {
+    const cache = new SemanticCache({ threshold: 0.96 });
+    const rl = createRateLimiter({ max: 100, windowMs: 60_000 });
+    const vecA = Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0));
+    const vecA2 = Array.from({ length: 768 }, (_, i) => (i === 0 ? 0.99 : i === 1 ? 0.12 : 0));
+
+    let embedStartedAt = 0;
+    let generateStartedAt = 0;
+    let generateAttempts = 0;
+
+    const customFetch = async (url) => {
+      if (String(url).includes(':embedContent')) {
+        embedStartedAt = Date.now();
+        await new Promise((r) => setTimeout(r, 80));
+        return {
+          ok: true,
+          status: 200,
+          async json() { return { embedding: { values: generateAttempts === 0 ? vecA : vecA2 } }; },
+        };
+      }
+
+      if (generateStartedAt === 0) generateStartedAt = Date.now();
+      generateAttempts += 1;
+      if (generateAttempts === 1) {
+        return {
+          ok: false,
+          status: 429,
+          headers: new Map([['retry-after', '0.05']]),
+          async text() { return JSON.stringify({ error: { message: 'Resource exhausted' } }); },
+        };
+      }
+
+      const raw = JSON.stringify(makeGeminiResponse(makeBaseDishPayload({ dishName: 'Bánh Bao Nhân Thịt' })));
+      return {
+        ok: true,
+        status: 200,
+        async text() { return raw; },
+      };
+    };
+
+    const img1 = makeValidJpegBase64(0x61);
+    const first = await analyzeRequest({
+      body: { base64: img1 },
+      headers: { origin: 'http://localhost:8888' },
+      clientIp: '127.0.0.1',
+      fetchImpl: customFetch,
+      rateLimiter: rl,
+      semanticCache: cache,
+      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
+    });
+    assert.equal(first.statusCode, 200);
+    const firstBody = JSON.parse(first.body);
+    assert.equal(firstBody.schemaValid, true);
+    assert.equal(firstBody.result.matchedSlug, 'banh-bao');
+    assert.ok(Math.abs(generateStartedAt - embedStartedAt) < 40, 'generateContent and embedImage must start in parallel');
+    assert.equal(generateAttempts, 2, 'Should recover from transient 429 on retry');
+
+    // Exact cache hit -> schemaValid MUST be true
+    const exact = await analyzeRequest({
+      body: { base64: img1 },
+      headers: { origin: 'http://localhost:8888' },
+      clientIp: '127.0.0.1',
+      fetchImpl: customFetch,
+      rateLimiter: rl,
+      semanticCache: cache,
+      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
+    });
+    const exactBody = JSON.parse(exact.body);
+    assert.equal(exactBody.cached, true);
+    assert.equal(exactBody.cacheType, 'exact');
+    assert.equal(exactBody.schemaValid, true);
+
+    // Semantic cache hit (different bytes, cosine >= 0.96) -> schemaValid MUST be true
+    const img2 = makeValidJpegBase64(0x62);
+    const sem = await analyzeRequest({
+      body: { base64: img2 },
+      headers: { origin: 'http://localhost:8888' },
+      clientIp: '127.0.0.1',
+      fetchImpl: customFetch,
+      rateLimiter: rl,
+      semanticCache: cache,
+      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
+    });
+    const semBody = JSON.parse(sem.body);
+    assert.equal(semBody.cached, true);
+    assert.equal(semBody.cacheType, 'semantic');
+    assert.equal(semBody.schemaValid, true);
+  });
+
+  it('fuseMultimodalCandidates appends Visual RAG and Text Embedding matches into Top-3 recall', () => {
+    const fused = fuseMultimodalCandidates(
+      {
+        isFood: true,
+        isMultiDish: false,
+        dishName: 'Xôi Mặn',
+        englishName: 'Savory Sticky Rice',
+        matchedSlug: 'xoi-man',
+        confidenceScore: 0.78,
+        confidenceLabel: 'Trung bình',
+        isUncertain: false,
+        topCandidates: [{ slug: 'xoi-man', dishName: 'Xôi Mặn', score: 0.78, cue: 'Xôi trắng lạp xưởng' }],
+      },
+      {
+        visualHits: [{ slug: 'xoi-xeo', nameVi: 'Xôi Xéo', similarity: 0.81, matchedAngles: 2 }],
+        textHits: [{ slug: 'xoi-gac', nameVi: 'Xôi Gấc Đỏ', category: 'sticky-rice', similarity: 0.42 }],
+      }
+    );
+
+    assert.equal(fused.topCandidates.length, 3);
+    assert.equal(fused.topCandidates[0].slug, 'xoi-man');
+    assert.equal(fused.topCandidates[1].slug, 'xoi-xeo');
+    assert.equal(fused.topCandidates[2].slug, 'xoi-gac');
+  });
+
   it('enforces security checks: 400 model override, 400 bad magic bytes, 403 foreign Origin, 429 rate limit', async () => {
     const modelRes = await fetch(`${baseUrl}/api/analyze`, {
       method: 'POST',
@@ -327,7 +438,6 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     });
     assert.equal(originRes.status, 403);
 
-    // Rate limit 429 check on a tight-limit server instance
     const rlServer = createAppServer({
       env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
       fetchImpl: mockFetch,

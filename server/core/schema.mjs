@@ -97,6 +97,87 @@ export const DISH_RESPONSE_JSON_SCHEMA = {
   ],
 };
 
+// Lean live inference schema: cuts ~200 boilerplate tokens (recipe/allergens/slugs enriched server-side in <1ms)
+export const GEMINI_COMPACT_RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    isFood: { type: 'boolean' },
+    nonFoodReason: { type: 'string' },
+    isMultiDish: { type: 'boolean' },
+    dishName: { type: 'string' },
+    englishName: { type: 'string' },
+    origin: { type: 'string' },
+    confidenceScore: { type: 'number', minimum: 0, maximum: 1 },
+    description: { type: 'string' },
+    servingSize: { type: 'string' },
+    calories: { type: 'number', minimum: 0 },
+    proteinG: { type: 'number', minimum: 0 },
+    carbsG: { type: 'number', minimum: 0 },
+    fatG: { type: 'number', minimum: 0 },
+    fiberG: { type: 'number', minimum: 0 },
+    ingredients: {
+      type: 'array',
+      maxItems: 5,
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          amount: { type: 'string' },
+        },
+        required: ['name', 'amount'],
+      },
+    },
+    topCandidates: {
+      type: 'array',
+      maxItems: 3,
+      items: {
+        type: 'object',
+        properties: {
+          dishName: { type: 'string' },
+          score: { type: 'number', minimum: 0, maximum: 1 },
+          cue: { type: 'string' },
+        },
+        required: ['dishName', 'score', 'cue'],
+      },
+    },
+    items: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          dishName: { type: 'string' },
+          servingSize: { type: 'string' },
+          calories: { type: 'number', minimum: 0 },
+          proteinG: { type: 'number', minimum: 0 },
+          carbsG: { type: 'number', minimum: 0 },
+          fatG: { type: 'number', minimum: 0 },
+          fiberG: { type: 'number', minimum: 0 },
+        },
+        required: ['dishName', 'servingSize', 'calories', 'proteinG', 'carbsG', 'fatG', 'fiberG'],
+      },
+    },
+  },
+  required: [
+    'isFood',
+    'nonFoodReason',
+    'isMultiDish',
+    'dishName',
+    'englishName',
+    'origin',
+    'confidenceScore',
+    'description',
+    'servingSize',
+    'calories',
+    'proteinG',
+    'carbsG',
+    'fatG',
+    'fiberG',
+    'ingredients',
+    'topCandidates',
+    'items',
+  ],
+};
+
 function toNonNegNumber(val, fallback = 0) {
   const n = Number(val);
   return Number.isFinite(n) && n >= 0 ? Math.round(n) : fallback;
@@ -144,6 +225,7 @@ export function validateAndNormalizeResult(rawObj) {
     const nonFoodReason =
       String(rawObj.nonFoodReason || rawObj.description || '').trim() ||
       'Ảnh không chứa món ăn hoặc đồ uống có thể nhận diện.';
+    const nonFoodScore = clampUnit(rawObj.confidenceScore, 0.95);
     return {
       valid: errors.length === 0,
       errors,
@@ -155,8 +237,9 @@ export function validateAndNormalizeResult(rawObj) {
         englishName: 'Non-food image',
         matchedSlug: '',
         origin: '',
-        confidenceScore: clampUnit(rawObj.confidenceScore, 0.95),
-        confidenceLabel: deriveConfidenceLabel(clampUnit(rawObj.confidenceScore, 0.95)),
+        confidenceScore: nonFoodScore,
+        confidenceLabel: deriveConfidenceLabel(nonFoodScore),
+        isUncertain: false,
         needsDisambiguation: false,
         description: nonFoodReason,
         servingSize: '',
@@ -182,10 +265,11 @@ export function validateAndNormalizeResult(rawObj) {
   const confidenceLabel = ['Cao', 'Trung bình', 'Thấp'].includes(rawObj.confidenceLabel)
     ? rawObj.confidenceLabel
     : deriveConfidenceLabel(confidenceScore);
+  const isUncertain = confidenceScore < 0.6;
 
   const topCandidates = Array.isArray(rawObj.topCandidates)
     ? rawObj.topCandidates
-        .slice(0, 3)
+        .slice(0, 4)
         .map((c) => ({
           slug: String(c?.slug || '').trim().toLowerCase(),
           dishName: String(c?.dishName || '').trim(),
@@ -194,13 +278,14 @@ export function validateAndNormalizeResult(rawObj) {
         }))
         .filter((c) => c.dishName)
         .sort((a, b) => b.score - a.score)
+        .slice(0, 3)
     : [];
 
   const gap =
     topCandidates.length >= 2
       ? topCandidates[0].score - topCandidates[1].score
       : 1;
-  const needsDisambiguation = confidenceScore < 0.7 || gap < 0.2;
+  const needsDisambiguation = isUncertain || confidenceScore < 0.7 || gap < 0.2;
 
   const ingredients = Array.isArray(rawObj.ingredients)
     ? rawObj.ingredients
@@ -262,6 +347,7 @@ export function validateAndNormalizeResult(rawObj) {
     origin: String(rawObj.origin || 'Việt Nam').trim(),
     confidenceScore,
     confidenceLabel,
+    isUncertain,
     needsDisambiguation,
     description: String(rawObj.description || '').trim(),
     servingSize: String(rawObj.servingSize || '1 khẩu phần ước tính').trim(),

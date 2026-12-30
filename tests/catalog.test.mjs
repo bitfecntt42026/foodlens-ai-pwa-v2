@@ -31,6 +31,12 @@ const EXPECTED_VN_SLUGS = [
   'ca-phe-sua-da', 'ca-phe-trung', 'tra-dao-cam-sa', 'sinh-to-bo', 'che-buoi',
   'che-troi-nuoc', 'tau-hu-nuoc-duong', 'lau-bo', 'goi-ngo-sen-tom-thit',
   'dau-hu-chien-sa-ot',
+  // Expanded 20 Vietnamese dishes (v2 open-vocab expansion -> 100 VN total)
+  'bun-hen', 'bun-sua', 'bun-chay', 'pho-cuon', 'banh-it-tran',
+  'banh-nam', 'banh-duc-nong', 'banh-pia', 'banh-cam', 'banh-chuoi-nuong',
+  'xoi-gac', 'xoi-dau-xanh', 'com-lam', 'chao-vit', 'ga-nuong-mat-ong',
+  'rau-muong-xao-toi', 'canh-kho-qua-nhoi-thit', 'goi-ga-bap-cai',
+  'che-khuc-bach', 'nuoc-mia',
 ];
 
 const EXPECTED_INTL_SLUGS = [
@@ -40,6 +46,8 @@ const EXPECTED_INTL_SLUGS = [
   // Added 10 International dishes
   'udon', 'takoyaki', 'tonkatsu', 'tteokbokki', 'fried-chicken',
   'dim-sum', 'green-curry', 'steak', 'tacos', 'croissant',
+  // Expanded 5 International dishes (v2 open-vocab expansion -> 25 Intl total)
+  'chicken-tikka-masala', 'gyoza', 'poke-bowl', 'fish-and-chips', 'tiramisu',
 ];
 
 const VALID_DIFFICULTIES = new Set(['Dễ', 'Trung bình', 'Khó']);
@@ -55,14 +63,14 @@ const VALID_BROTH_TYPES = new Set([
 ]);
 
 describe('Dish Catalog Data Integrity (data/vn-dishes.json)', () => {
-  it('contains exactly 100 dishes (80 Vietnamese, 20 International) with exact unique slugs', () => {
+  it('contains exactly 125 dishes (100 Vietnamese, 25 International) with exact unique slugs', () => {
     const dishes = getAllDishes();
-    assert.equal(dishes.length, 100, `Expected 100 dishes, got ${dishes.length}`);
+    assert.equal(dishes.length, 125, `Expected 125 dishes, got ${dishes.length}`);
 
     const vnDishes = dishes.filter((d) => d.isVietnamese === true);
     const intlDishes = dishes.filter((d) => d.isVietnamese === false);
-    assert.equal(vnDishes.length, 80, `Expected 80 Vietnamese dishes, got ${vnDishes.length}`);
-    assert.equal(intlDishes.length, 20, `Expected 20 International dishes, got ${intlDishes.length}`);
+    assert.equal(vnDishes.length, 100, `Expected 100 Vietnamese dishes, got ${vnDishes.length}`);
+    assert.equal(intlDishes.length, 25, `Expected 25 International dishes, got ${intlDishes.length}`);
 
     const slugSet = new Set(dishes.map((d) => d.slug));
     assert.equal(slugSet.size, dishes.length, 'Slugs must be unique');
@@ -138,17 +146,29 @@ describe('Dish Catalog Data Integrity (data/vn-dishes.json)', () => {
 });
 
 describe('Catalog Search, Matching, Similarity & Enrichment', () => {
-  it('normalizes Vietnamese diacritics and matches dishes with or without diacritics', () => {
+  it('normalizes Vietnamese diacritics and matches open-vocabulary Vietnamese/English variants accurately', () => {
     assert.equal(normalizeVi('Phở Bò Tái Nạm'), 'pho bo tai nam');
     assert.equal(normalizeVi('Bún Đậu Mắm Tôm'), 'bun dau mam tom');
 
     assert.equal(matchDish('pho bo')?.slug, 'pho-bo');
+    assert.equal(matchDish('Phở gà lá chanh')?.slug, 'pho-ga');
     assert.equal(matchDish('Bún Bò Huế')?.slug, 'bun-bo-hue');
+    assert.equal(matchDish('Bún mắm miền Tây')?.slug, 'bun-mam');
     assert.equal(matchDish('banh mi')?.slug, 'banh-mi');
     assert.equal(matchDish('Cơm tấm sườn bì chả')?.slug, 'com-tam');
+    assert.equal(matchDish('Bánh chưng xanh')?.slug, 'banh-chung');
+    assert.equal(matchDish('Bánh tét lá cẩm')?.slug, 'banh-tet');
+    assert.equal(matchDish('Trà đào')?.slug, 'tra-dao-cam-sa');
+    assert.equal(matchDish('Gỏi ngó sen')?.slug, 'goi-ngo-sen-tom-thit');
     assert.equal(matchDish('Vietnamese Beef Noodle Soup')?.slug, 'pho-bo');
+    assert.equal(matchDish('Vietnamese crispy pancake')?.slug, 'banh-xeo');
+    assert.equal(matchDish('Clear dumpling with shrimp')?.slug, 'banh-bot-loc');
     assert.equal(matchDish('Spaghetti Bolognese')?.slug, 'spaghetti-bolognese');
     assert.equal(matchDish(''), null);
+
+    // Preserves open-vocabulary dishes outside the 125-dish catalog
+    assert.equal(matchDish('Laksa Singapore'), null);
+    assert.equal(matchDish('Paella Hải Sản Tây Ban Nha'), null);
   });
 
   it('searches dishes by query and category', () => {
@@ -228,5 +248,29 @@ describe('Catalog Search, Matching, Similarity & Enrichment', () => {
     assert.equal(enriched.topCandidates[1].slug, 'bun-bo-hue');
     assert.equal(enriched.similarDishes.length, 4);
     assert.ok(enriched.similarDishes.some((s) => s.slug === 'pho-ga'));
+  });
+
+  it('enrichAnalysisWithCatalog preserves open-vocabulary dish names outside catalog and synthesizes fallback recipe', () => {
+    const openVocab = enrichAnalysisWithCatalog({
+      isFood: true,
+      dishName: 'Laksa Cà Ri Hải Sản Singapore',
+      englishName: 'Singapore Seafood Laksa',
+      matchedSlug: '',
+      origin: 'Singapore',
+      calories: 540,
+      ingredients: [
+        { name: 'Bún gạo và tôm tươi', amount: '200 g' },
+        { name: 'Nước cốt dừa cà ri', amount: '250 ml' },
+      ],
+      recipe: null,
+      allergens: [],
+      topCandidates: [{ dishName: 'Laksa Cà Ri Hải Sản Singapore', score: 0.89, cue: 'Nước cốt dừa cam cay' }],
+    });
+
+    assert.equal(openVocab.matchedSlug, '');
+    assert.equal(openVocab.dishName, 'Laksa Cà Ri Hải Sản Singapore');
+    assert.equal(openVocab.englishName, 'Singapore Seafood Laksa');
+    assert.ok(openVocab.recipe && openVocab.recipe.steps.length === 3);
+    assert.ok(openVocab.allergens.includes('Hải sản / Giáp xác'));
   });
 });

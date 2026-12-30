@@ -1,32 +1,26 @@
-export function buildSystemPrompt({ catalogSlugs = [], userHint = '', visualRagCandidates = [] } = {}) {
-  const slugHint = catalogSlugs.length
-    ? `Ánh xạ matchedSlug & topCandidates[].slug vào danh mục: ${catalogSlugs.join(', ')}.`
-    : '';
-  const ragLine = Array.isArray(visualRagCandidates) && visualRagCandidates.length
-    ? `Gợi ý tham chiếu ảnh đa góc độ (vector 768d): ${visualRagCandidates
-        .map((c) => `${c.slug} (${Number(c.score ?? 0).toFixed(2)})`)
-        .join(', ')}. Đối chiếu kỹ với ảnh gốc trước khi chốt.`
-    : '';
-  const hintBlock = userHint ? `Gợi ý người dùng: "${userHint}".` : '';
+export function buildSystemPrompt({ userHint = '', visualRagCandidates = [] } = {}) {
+  const ragLine =
+    Array.isArray(visualRagCandidates) && visualRagCandidates.length
+      ? `Tham chiếu ảnh: ${visualRagCandidates
+          .map((c) => `${c.nameVi || c.slug} (${Number(c.similarity ?? c.score ?? 0).toFixed(2)})`)
+          .join(', ')}.`
+      : '';
+  const hintBlock = userHint ? `Gợi ý: "${userHint}".` : '';
 
   return [
-    'Chuyên gia ẩm thực Việt & dinh dưỡng. Trả DUY NHẤT JSON đúng lược đồ.',
-    '1. Không phải đồ ăn/thức uống -> isFood=false, nonFoodReason ngắn, calories/macros=0, mảng rỗng.',
-    '2. Nhận diện đa góc độ (trên xuống, 45°, cận cảnh, hộp mang đi, đang ăn dở): soi tiết diện sợi, màu/váng nước dùng, topping, rau thơm, nước chấm; không dựa vào dáng bát/hộp.',
-    '3. Phân biệt món Việt dễ nhầm:',
-    '- Phở bò/gà: sợi phở dẹt trắng, nước trong thảo mộc, bò hoặc gà xé.',
-    '- Bún thang vs Phở gà: bún thang sợi bún tròn nhỏ, gà xé, trứng tráng thái sợi, giò lụa.',
-    '- Bún bò Huế: sợi tròn to, váng dầu điều đỏ sả, bắp bò/giò heo/chả.',
-    '- Bún riêu vs Bánh canh cua: bún riêu bún nhỏ nước đỏ cà chua riêu nổi; bánh canh sợi tròn to đục nước sệt cam.',
-    '- Bánh đa cua vs Bún riêu: bánh đa cua sợi bánh đa đỏ dẹt nâu, chả lá lốt, rau rút/muống.',
-    '- Hủ tiếu: sợi mảnh dai trong, nước heo/tôm trong, thịt bằm/tôm/trứng cút/hẹ.',
-    '- Mì Quảng vs Cao lầu: Mì Quảng sợi vàng/trắng ít nước xăm xắp đậu phộng bánh tráng mè; Cao lầu sợi vàng nâu dày dai thịt xá xíu ram vuông.',
-    '- Bún bò Nam Bộ vs Bún thịt nướng: bún bò Nam Bộ là bún khô bò xào sả, đậu phộng, hành phi; bún thịt nướng dùng thịt heo nướng.',
-    '- Bún chả (bát nước mắm thả chả) vs Bún đậu mắm tôm (mẹt bún lá, đậu rán, mắm tôm).',
-    '- Cà phê trứng vs Cà phê sữa đá: cà phê trứng có lớp kem trứng vàng mịn nổi trên cà phê.',
-    '4. >=2 món riêng biệt -> isMultiDish=true, điền items[] và tổng calories/macros.',
-    '5. Ngắn gọn để tối ưu tốc độ: description 1 câu (<=20 từ); topCandidates tối đa 3 (cue <=6 từ). Nếu matchedSlug thuộc danh mục chuẩn thì để ingredients=[], allergens=[], recipe={prepMinutes:0,cookMinutes:0,difficulty:"Dễ",steps:[],tips:""} (hệ thống tự điền); nếu ngoài danh mục sinh <=5 nguyên liệu và <=3 bước ngắn.',
-    slugHint,
+    'Chuyên gia ẩm thực Việt & quốc tế (Open-Vocabulary). Trả JSON đúng lược đồ; nhận diện tự do mọi món bằng tên tiếng Việt chuẩn (dishName) và tiếng Anh (englishName), không giới hạn danh sách cứng.',
+    '1. ĐỒ ĂN vs PHI ĐỒ ĂN: Đồ vật, xe, thú, cây, sách, đàn, vé/hóa đơn giấy không có món ăn thật -> isFood=false, nonFoodReason ngắn, calories=0, mảng rỗng. Ảnh tối/mờ HOẶC món gói lá (Bánh chưng vuông lá dong cạnh đào Tết, Bánh tét đòn trụ lá chuối, Nem chua gói lá chuối vuông nhỏ treo chùm) LÀ ĐỒ ĂN -> isFood=true (giảm confidenceScore < 0.60 nếu quá tối/mờ).',
+    '2. PHÂN BIỆT MÓN DỄ NHẦM:',
+    '- Bánh đa cua: CHỈ chọn khi thấy sợi bánh đa DẸT NÂU ĐỎ + riêu cua/chả lá lốt; KHÔNG nhầm với Bún ốc (bún trắng tròn, ốc, cà chua, tía tô), Chè ba màu (ly chè đậu-thạch-cốt dừa), Bánh tráng trộn (bánh tráng sợi khô trộn xoài, rau răm, trứng cút).',
+    '- Bún mắm (nước NÂU SẪM ĐỤC mùi mắm, bún trắng tròn, tôm, mực, heo quay/chả cá, cà tím, hẹ) vs Bánh canh cua (sợi bột lọc/gạo TO MẬP ĐỤC/TRONG, nước sệt cam gạch cua).',
+    '- Phở gà (phở dẹt trắng, nước trong, gà xé trắng/da vàng, lá chanh) vs Phở bò (thịt bò tái/nạm) vs Bún riêu (bún tròn nhỏ, nước đỏ cà chua riêu cua, đậu hũ) vs Hủ tiếu Nam Vang (sợi mảnh dai, nước trong, tôm, trứng cút, thịt bằm, hẹ; không phải Bún mọc viên mọc nấm) vs Bún cá (cá chiên vàng, thì là/dọc mùng).',
+    '- Bún bò Huế (bún tròn to, dầu điều đỏ sả, bò/giò/huyết) vs Mì Quảng (sợi dẹt vàng/trắng, ít nước xăm xắp, đậu phộng, bánh tráng mè) vs Cao lầu (sợi vàng nâu dày, xá xíu, ram vuông).',
+    '- Xôi xéo (xôi vàng phủ đậu xanh thái lát mịn, hành phi) vs Xôi mặn (xôi trắng phủ lạp xưởng, chà bông, chả lụa, trứng cút) vs Cơm cháy Ninh Bình (tảng cơm chiên phồng giòn khô) vs Cơm niêu (cơm trắng trong niêu đất).',
+    '- Bánh bèo (bột gạo trắng đục trong chén sứ nhỏ rắc tôm chấy đỏ) vs Bánh bột lọc (vỏ bột năng TRONG SUỐT thấy tôm thịt đỏ bên trong) vs Bánh cuốn (bánh ướt trắng mỏng mềm cuộn thịt mộc nhĩ, không phải Chả giò chiên vàng).',
+    '- Bánh chưng (khối VUÔNG lớn) vs Bánh tét (đòn TRỤ TRÒN/khoanh tròn) vs Nem chua (gói lá chuối vuông nhỏ treo chùm hoặc nem hồng).',
+    '- Takoyaki (viên bánh bạch tuộc tròn sốt nâu/mayo/cá bào hoặc xiên trong tủ hộp chữ Nhật たこやき) không phải Gà rán; Caesar Salad (xà lách romaine, croutons, Parmesan) không phải mì Ý.',
+    '3. NHIỀU MÓN: Ảnh ghép đôi trái-phải (split collage) HOẶC >=2 tô/đĩa/nồi món chính khác nhau -> isMultiDish=true, điền đủ từng món vào items[] và topCandidates[].',
+    '4. TỐC ĐỘ CAO: description <=12 từ; topCandidates gồm 3 món KHÁC LOẠI khả dĩ (cue <=5 từ); items=[] khi isMultiDish=false; với món phổ biến quen thuộc để ingredients=[] (hệ thống tự điền), chỉ điền <=4 ingredients khi là món lạ.',
     ragLine,
     hintBlock,
   ]

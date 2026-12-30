@@ -6,6 +6,17 @@
 *.pem
 
 # Dependencies & build artifacts
+.netlify/
+.venv/
+models/
+data/local-refs/
+data/local-ai-index.*
+local_ai/__pycache__/
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.faiss
 node_modules/
 dist/
 data/feedback-queue/

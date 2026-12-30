@@ -413,6 +413,49 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     assert.equal(fused.topCandidates[2].slug, 'xoi-gac');
   });
 
+  it('guards retry budget safely under 25s and skips JSON-repair retry when budget is nearly spent', async () => {
+    let calls = 0;
+    const slowBadJsonFetch = async (url) => {
+      if (String(url).includes(':embedContent')) {
+        return { ok: false, status: 404, async json() { return {}; } };
+      }
+      calls += 1;
+      await new Promise((r) => setTimeout(r, 80));
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return JSON.stringify({
+            candidates: [{ content: { parts: [{ text: 'not valid json at all' }] } }],
+          });
+        },
+      };
+    };
+
+    const res = await analyzeRequest({
+      body: { base64: makeValidJpegBase64(0x73) },
+      headers: { origin: 'http://localhost:8888' },
+      clientIp: '127.0.0.1',
+      fetchImpl: slowBadJsonFetch,
+      rateLimiter: createRateLimiter({ max: 100, windowMs: 60_000 }),
+      semanticCache: new SemanticCache(),
+      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890', REQUEST_TIMEOUT_MS: '1500' },
+    });
+    assert.equal(res.statusCode, 502);
+    assert.equal(calls, 1, 'Should skip JSON-repair retry when remaining budget < 3000ms');
+
+    const missingKeyRes = await analyzeRequest({
+      body: { base64: makeValidJpegBase64(0x74) },
+      headers: { origin: 'http://localhost:8888' },
+      clientIp: '127.0.0.1',
+      rateLimiter: createRateLimiter({ max: 100, windowMs: 60_000 }),
+      semanticCache: new SemanticCache(),
+      env: { GEMINI_API_KEY: '' },
+    });
+    assert.equal(missingKeyRes.statusCode, 503);
+    assert.match(JSON.parse(missingKeyRes.body).error, /Danh mục 125 món/);
+  });
+
   it('enforces security checks: 400 model override, 400 bad magic bytes, 403 foreign Origin, 429 rate limit', async () => {
     const modelRes = await fetch(`${baseUrl}/api/analyze`, {
       method: 'POST',

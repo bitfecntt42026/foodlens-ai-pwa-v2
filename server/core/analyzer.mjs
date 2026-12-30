@@ -214,6 +214,7 @@ function buildGeminiPayload({
 }) {
   const generationConfig = {
     temperature: 0.1,
+    maxOutputTokens: 768,
   };
   if (includeJsonSchema) {
     generationConfig.responseMimeType = 'application/json';
@@ -311,7 +312,6 @@ export function fuseMultimodalCandidates(enriched, { visualHits = [], textHits =
 
   let current = { ...enriched };
   const vMap = new Map(visualHits.map((h) => [String(h.slug || '').toLowerCase(), h]));
-  const tMap = new Map(textHits.map((h) => [String(h.slug || '').toLowerCase(), h]));
 
   // Safe Visual RAG Top-1 promotion when visual reference is strong and Gemini is uncertain or already listed it in topCandidates
   if (!current.isMultiDish && visualHits.length > 0) {
@@ -505,7 +505,7 @@ export async function analyzeRequest({
 
   if (!apiKey) {
     return jsonResponse(503, {
-      error: 'Máy chủ chưa cấu hình GEMINI_API_KEY trong tệp .env. Hãy thêm khóa API hoặc dùng Chế độ Mẫu / Danh mục 50 món.',
+      error: `Máy chủ chưa cấu hình GEMINI_API_KEY trong tệp .env. Hãy thêm khóa API hoặc dùng Chế độ Mẫu / Danh mục ${getAllDishes().length} món.`,
       code: 'MISSING_GEMINI_API_KEY',
     });
   }
@@ -541,7 +541,9 @@ export async function analyzeRequest({
   const prompt = buildSystemPrompt({ userHint });
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const timeoutMs = resolveTimeoutMs(env);
-  const maxRetryBudgetMs = env.NETLIFY === 'true' ? 8800 : Math.max(timeoutMs, 26000);
+  // Stay safely under client 25s AbortController timeout (8.8s on Netlify 10s sync limit)
+  const maxRetryBudgetMs = env.NETLIFY === 'true' ? 8800 : Math.min(timeoutMs, 22000);
+  const remainingTimeoutMs = () => Math.max(1000, maxRetryBudgetMs - (Date.now() - startedAt));
 
   const hasCachedVectors =
     canCheckCache &&
@@ -585,7 +587,7 @@ export async function analyzeRequest({
       endpoint,
       apiKey,
       payload: primaryPayload,
-      timeoutMs,
+      timeoutMs: Math.min(timeoutMs, remainingTimeoutMs()),
       fetchImpl,
       externalSignal: generateAbort.signal,
     });
@@ -610,7 +612,7 @@ export async function analyzeRequest({
           endpoint,
           apiKey,
           payload: fallbackPayload,
-          timeoutMs,
+          timeoutMs: Math.min(timeoutMs, remainingTimeoutMs()),
           fetchImpl,
           externalSignal: generateAbort.signal,
         });
@@ -621,13 +623,13 @@ export async function analyzeRequest({
         if (generateAbort.signal.aborted) break;
         const elapsed = Date.now() - startedAt;
         const remainingBudget = maxRetryBudgetMs - elapsed;
-        if (remainingBudget < 1800) break;
+        if (remainingBudget < 2500) break;
 
         const retryAfterMs = parseRetryAfterMs(res.response.headers);
         const jitterMs = Math.floor(Math.random() * 400);
         const delayMs = Math.min(
           Math.max(baseBackoffMs, retryAfterMs) + jitterMs,
-          Math.max(500, remainingBudget - 1500)
+          Math.max(500, remainingBudget - 2000)
         );
         await new Promise((r) => setTimeout(r, delayMs));
         if (generateAbort.signal.aborted) break;
@@ -636,7 +638,7 @@ export async function analyzeRequest({
           endpoint,
           apiKey,
           payload: primaryPayload,
-          timeoutMs,
+          timeoutMs: Math.min(timeoutMs, remainingTimeoutMs()),
           fetchImpl,
           externalSignal: generateAbort.signal,
         });
@@ -710,7 +712,7 @@ export async function analyzeRequest({
     .trim();
 
   let parsedObj = parseJsonFromText(rawText);
-  if (!parsedObj) {
+  if (!parsedObj && Date.now() - startedAt <= maxRetryBudgetMs - 3000) {
     try {
       const retryPayload = buildGeminiPayload({
         prompt,
@@ -720,7 +722,14 @@ export async function analyzeRequest({
         includeThinking: true,
         includeJsonSchema: true,
       });
-      const retry = await callGeminiOnce({ endpoint, apiKey, payload: retryPayload, timeoutMs, fetchImpl });
+      const retry = await callGeminiOnce({
+        endpoint,
+        apiKey,
+        payload: retryPayload,
+        timeoutMs: Math.min(timeoutMs, remainingTimeoutMs()),
+        fetchImpl,
+        externalSignal: generateAbort.signal,
+      });
       if (retry.response.ok) {
         candidate = retry.json?.candidates?.[0];
         rawText = (candidate?.content?.parts || [])

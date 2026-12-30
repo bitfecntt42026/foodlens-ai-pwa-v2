@@ -94,12 +94,49 @@ describe('Security & Config Allowlist', () => {
     assert.equal(limiter.check('1.2.3.4', 12_000).allowed, true);
   });
 
-  it('redacts Gemini API keys (AIza and AQ.) and blocks non-http URLs', () => {
+  it('redacts Gemini API keys (AIza, AQ., Bearer, x-goog-api-key, ?key=) and blocks non-http URLs', () => {
     const redacted = redactSecrets('Failed with AIzaSyDemoSecretKey1234567890', 'AIzaSyDemoSecretKey1234567890');
     assert.equal(redacted.includes('AIza'), false);
     const redactedAq = redactSecrets('Failed with AQ.Ab8DemoSecretKey1234567890abcdef');
     assert.equal(redactedAq.includes('AQ.Ab8'), false);
+    const redactedBearer = redactSecrets('Authorization: Bearer secret-token-12345');
+    assert.equal(redactedBearer.includes('secret-token-12345'), false);
+    const redactedHeader = redactSecrets('x-goog-api-key: my-hidden-key-999');
+    assert.equal(redactedHeader.includes('my-hidden-key-999'), false);
+    const redactedQuery = redactSecrets('https://example.com/v1?key=abc123SECRET&foo=bar');
+    assert.equal(redactedQuery.includes('abc123SECRET'), false);
+    assert.equal(redactedQuery.includes('foo=bar'), true);
     assert.equal(sanitizeHttpUrl('javascript:alert(1)'), null);
     assert.equal(sanitizeHttpUrl('https://vi.wikipedia.org/wiki/Ph%E1%BB%9F'), 'https://vi.wikipedia.org/wiki/Ph%E1%BB%9F');
+  });
+
+  it('bounds rate-limiter map size under active IP floods (LRU/TTL eviction)', () => {
+    const limiter = createRateLimiter({ max: 2, windowMs: 60_000, maxEntries: 50 });
+    for (let i = 0; i < 200; i++) {
+      limiter.check(`10.0.0.${i}`, 1000 + i);
+    }
+    assert.ok(limiter.size() <= 50, `expected bounded size <= 50, got ${limiter.size()}`);
+  });
+
+  it('rejects unpadded/corrupt base64 and prototype-pollution keys in validateAnalyzeInput', () => {
+    const unpadded = VALID_JPEG_BUF.toString('base64').replace(/=+$/, '');
+    const padded = VALID_JPEG_BUF.toString('base64');
+    if (unpadded !== padded) {
+      const resUnpadded = validateAnalyzeInput({ base64: unpadded });
+      assert.equal(resUnpadded.ok, false);
+      assert.equal(resUnpadded.status, 400);
+      assert.equal(resUnpadded.code, 'INVALID_BASE64');
+    }
+
+    const badPad = validateAnalyzeInput({ base64: 'AA=A' });
+    assert.equal(badPad.ok, false);
+    assert.equal(badPad.status, 400);
+    assert.equal(badPad.code, 'INVALID_BASE64');
+
+    const protoObj = JSON.parse(`{"base64":"${padded}","__proto__":{"polluted":true}}`);
+    const protoRes = validateAnalyzeInput(protoObj);
+    assert.equal(protoRes.ok, false);
+    assert.equal(protoRes.status, 400);
+    assert.equal(protoRes.code, 'INVALID_JSON');
   });
 });

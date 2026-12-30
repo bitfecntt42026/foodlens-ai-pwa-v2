@@ -1,7 +1,20 @@
 import { MAX_IMAGE_BYTES, resolveAllowedOrigins } from './config.mjs';
 
-const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
+const STRICT_BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 const SLUG_PATTERN = /^[a-z0-9-]{1,64}$/;
+const DANGEROUS_KEYS = ['__proto__', 'constructor', 'prototype'];
+
+export function hasDangerousKeys(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  for (const key of DANGEROUS_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(obj, key)) return true;
+  }
+  return false;
+}
+
+export function isValidBase64(str) {
+  return typeof str === 'string' && str.length > 0 && str.length % 4 === 0 && STRICT_BASE64_PATTERN.test(str);
+}
 
 export function redactSecrets(message, apiKey = '') {
   let text = String(message || '');
@@ -10,7 +23,10 @@ export function redactSecrets(message, apiKey = '') {
   }
   return text
     .replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED]')
-    .replace(/AQ\.[0-9A-Za-z._-]{16,}/g, '[REDACTED]');
+    .replace(/AQ\.[0-9A-Za-z._-]{16,}/g, '[REDACTED]')
+    .replace(/Bearer\s+[A-Za-z0-9._~+/=-]+/gi, 'Bearer [REDACTED]')
+    .replace(/(x-goog-api-key\s*[:=]\s*["']?)[^"'\s,;]+/gi, '$1[REDACTED]')
+    .replace(/([?&](?:api_?key|key)=)[^&\s#]+/gi, '$1[REDACTED]');
 }
 
 export function sanitizeHttpUrl(rawUrl) {
@@ -66,9 +82,25 @@ export function validateOrigin(headers = {}, allowedOrigins = resolveAllowedOrig
   };
 }
 
-export function createRateLimiter({ max = 20, windowMs = 60_000 } = {}) {
+export function createRateLimiter({ max = 20, windowMs = 60_000, maxEntries = 2000 } = {}) {
   // shortcut: in-memory sliding window per process; upgrade to Redis/Upstash for multi-instance production
   const buckets = new Map();
+  const cap = Number.isFinite(maxEntries) && maxEntries > 0 ? Math.floor(maxEntries) : 2000;
+
+  function prune(cutoff) {
+    if (buckets.size <= cap) return;
+    for (const [k, v] of buckets.entries()) {
+      if (!v.length || v[v.length - 1] <= cutoff) {
+        buckets.delete(k);
+      }
+    }
+    // Deterministic LRU eviction if active unique IPs still exceed cap
+    while (buckets.size > cap) {
+      const oldestKey = buckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      buckets.delete(oldestKey);
+    }
+  }
 
   return {
     check(ip = 'unknown', now = Date.now()) {
@@ -76,9 +108,13 @@ export function createRateLimiter({ max = 20, windowMs = 60_000 } = {}) {
       const cutoff = now - windowMs;
       const list = (buckets.get(key) || []).filter((ts) => ts > cutoff);
 
+      // Refresh insertion order for LRU tracking
+      buckets.delete(key);
+
       if (list.length >= max) {
         const retryAfterMs = Math.max(1000, list[0] + windowMs - now);
         buckets.set(key, list);
+        prune(cutoff);
         return {
           allowed: false,
           remaining: 0,
@@ -88,18 +124,16 @@ export function createRateLimiter({ max = 20, windowMs = 60_000 } = {}) {
 
       list.push(now);
       buckets.set(key, list);
-
-      if (buckets.size > 2000) {
-        for (const [k, v] of buckets.entries()) {
-          if (!v.length || v[v.length - 1] <= cutoff) buckets.delete(k);
-        }
-      }
+      prune(cutoff);
 
       return {
         allowed: true,
         remaining: Math.max(0, max - list.length),
         retryAfterSec: 0,
       };
+    },
+    size() {
+      return buckets.size;
     },
     reset() {
       buckets.clear();
@@ -147,7 +181,7 @@ export function detectImageMagicBytes(buffer) {
 }
 
 export function validateAnalyzeInput(bodyObj) {
-  if (!bodyObj || typeof bodyObj !== 'object' || Array.isArray(bodyObj)) {
+  if (!bodyObj || typeof bodyObj !== 'object' || Array.isArray(bodyObj) || hasDangerousKeys(bodyObj)) {
     return {
       ok: false,
       status: 400,
@@ -208,7 +242,7 @@ export function validateAnalyzeInput(bodyObj) {
     };
   }
 
-  if (rawBase64.length % 4 === 1 || !BASE64_PATTERN.test(rawBase64)) {
+  if (!isValidBase64(rawBase64)) {
     return {
       ok: false,
       status: 400,

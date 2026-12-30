@@ -8,19 +8,38 @@ const __dirname =
     : null;
 export const PROJECT_ROOT = __dirname ? path.resolve(__dirname, '..', '..') : process.cwd();
 
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const ENV_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
 let envLoaded = false;
 
-export function loadDotEnv(envPath = path.join(PROJECT_ROOT, '.env')) {
-  if (envLoaded) return;
-  envLoaded = true;
-  if (!fs.existsSync(envPath)) return;
-  const content = fs.readFileSync(envPath, 'utf8');
+export function loadDotEnv(envPath) {
+  const isDefault = envPath === undefined;
+  const targetPath = isDefault
+    ? process.env.DOTENV_PATH || path.join(PROJECT_ROOT, '.env')
+    : envPath;
+
+  if (isDefault && envLoaded) return;
+  if (isDefault) envLoaded = true;
+  if (!targetPath) return;
+
+  let content;
+  try {
+    const stat = fs.statSync(targetPath);
+    if (!stat.isFile()) return;
+    content = fs.readFileSync(targetPath, 'utf8');
+  } catch {
+    return;
+  }
+
   for (const rawLine of content.split(/\r?\n/)) {
-    const line = rawLine.trim();
+    let line = rawLine.trim();
     if (!line || line.startsWith('#')) continue;
+    if (line.startsWith('export ')) line = line.slice(7).trim();
     const eqIdx = line.indexOf('=');
     if (eqIdx <= 0) continue;
     const key = line.slice(0, eqIdx).trim();
+    if (!ENV_KEY_PATTERN.test(key) || DANGEROUS_KEYS.has(key)) continue;
     let val = line.slice(eqIdx + 1).trim();
     if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
       val = val.slice(1, -1);

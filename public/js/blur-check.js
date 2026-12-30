@@ -7,6 +7,45 @@ export const BLUR_THRESHOLD = 45;
 export const DARK_THRESHOLD = 45;
 
 /**
+ * Pure low-light gamma lift helper for RGBA buffers.
+ * When `brightness < DARK_THRESHOLD`, lifts shadow detail gently via a 256-entry LUT
+ * without mutating the input array. Leaves normal-brightness buffers untouched.
+ *
+ * @param {Uint8ClampedArray | Uint8Array | number[]} rgba
+ * @param {number} brightness - Mean luminance (0..255)
+ * @returns {{ data: Uint8ClampedArray, applied: boolean, gamma: number }}
+ */
+export function enhanceLowLightRgba(rgba, brightness) {
+  const lum = Number(brightness);
+  if (!rgba || rgba.length < 4 || !Number.isFinite(lum) || lum >= DARK_THRESHOLD) {
+    return {
+      data: rgba instanceof Uint8ClampedArray ? rgba : new Uint8ClampedArray(rgba || 0),
+      applied: false,
+      gamma: 1,
+    };
+  }
+
+  // Darker images get a slightly stronger lift (gamma 0.45..0.82)
+  const clampedLum = Math.max(8, lum);
+  const gamma = Math.round(Math.max(0.45, Math.min(0.82, (clampedLum / DARK_THRESHOLD) * 0.85)) * 100) / 100;
+
+  const lut = new Uint8ClampedArray(256);
+  for (let i = 0; i < 256; i++) {
+    lut[i] = Math.round(255 * Math.pow(i / 255, gamma));
+  }
+
+  const out = new Uint8ClampedArray(rgba.length);
+  for (let i = 0; i < rgba.length; i += 4) {
+    out[i] = lut[rgba[i]];
+    out[i + 1] = lut[rgba[i + 1]];
+    out[i + 2] = lut[rgba[i + 2]];
+    out[i + 3] = rgba[i + 3];
+  }
+
+  return { data: out, applied: true, gamma };
+}
+
+/**
  * Compute sharpness (Laplacian variance) and mean luminance on the center 60% of an RGBA buffer.
  * @param {Uint8ClampedArray | Uint8Array | number[]} rgba
  * @param {number} width

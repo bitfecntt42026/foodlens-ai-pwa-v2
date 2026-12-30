@@ -5,6 +5,81 @@
 
 let offlineCatalogPromise = null;
 
+// Client-side LRU cache (max 20 entries) + in-flight request deduplication
+const ANALYZE_CACHE_MAX = 20;
+const ANALYZE_TIMEOUT_MS = 25_000;
+const analyzeCache = new Map();
+const inFlightRequests = new Map();
+
+export function clearAnalyzeCache() {
+  analyzeCache.clear();
+  inFlightRequests.clear();
+}
+
+export function getAnalyzeCacheStats() {
+  return { size: analyzeCache.size, inFlight: inFlightRequests.size };
+}
+
+function lruGet(key) {
+  if (!analyzeCache.has(key)) return null;
+  const value = analyzeCache.get(key);
+  // Move to most-recently-used position
+  analyzeCache.delete(key);
+  analyzeCache.set(key, value);
+  return value;
+}
+
+function lruSet(key, value) {
+  if (analyzeCache.has(key)) analyzeCache.delete(key);
+  analyzeCache.set(key, value);
+  while (analyzeCache.size > ANALYZE_CACHE_MAX) {
+    const oldestKey = analyzeCache.keys().next().value;
+    analyzeCache.delete(oldestKey);
+  }
+}
+
+async function computeImageFingerprint(base64 = '') {
+  const str = String(base64 || '');
+  if (globalThis.crypto?.subtle && typeof TextEncoder !== 'undefined') {
+    try {
+      const digest = await globalThis.crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(str)
+      );
+      const bytes = new Uint8Array(digest);
+      let hex = '';
+      for (let i = 0; i < bytes.length; i++) {
+        hex += bytes[i].toString(16).padStart(2, '0');
+      }
+      return hex;
+    } catch {
+      // Fallback below
+    }
+  }
+  // Fast deterministic fallback hash (FNV-1a 32-bit + length)
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return `fnv-${str.length}-${(h >>> 0).toString(16)}`;
+}
+
+function parseRetryAfterSec(res, data) {
+  const fromBody = Number(data?.retryAfterSec);
+  if (Number.isFinite(fromBody) && fromBody > 0) return Math.ceil(fromBody);
+  const rawHeader = res?.headers?.get?.('Retry-After') || res?.headers?.get?.('retry-after');
+  if (!rawHeader) return 0;
+  const asNum = Number(rawHeader);
+  if (Number.isFinite(asNum) && asNum > 0) return Math.ceil(asNum);
+  const asDate = Date.parse(rawHeader);
+  if (Number.isFinite(asDate)) {
+    const diff = Math.ceil((asDate - Date.now()) / 1000);
+    return diff > 0 ? diff : 0;
+  }
+  return 0;
+}
+
 function stripDiacritics(text) {
   return String(text || '')
     .normalize('NFD')
@@ -115,48 +190,92 @@ export async function analyzeImage({
   useGrounding = false,
   userHint = '',
   sampleSlug = '',
+  bypassCache = false,
 } = {}) {
+  const normalizedHint = userHint && String(userHint).trim() ? String(userHint).trim().slice(0, 200) : '';
   const payload = {
     base64,
     mimeType,
     useGrounding: Boolean(useGrounding),
   };
-  if (userHint && String(userHint).trim()) {
-    payload.userHint = String(userHint).trim().slice(0, 200);
+  if (normalizedHint) {
+    payload.userHint = normalizedHint;
   }
   if (sampleSlug && String(sampleSlug).trim()) {
     payload.sampleSlug = String(sampleSlug).trim().toLowerCase();
   }
 
-  let res;
-  try {
-    res = await fetch('/api/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-  } catch {
-    const err = new Error('Không thể kết nối máy chủ phân tích. Bạn vẫn có thể tra cứu 50 món ăn ngoại tuyến.');
-    err.code = 'NETWORK_OFFLINE';
-    err.status = 0;
-    throw err;
+  const fingerprint = await computeImageFingerprint(base64);
+  const cacheKey = `${fingerprint}|${Boolean(useGrounding)}|${normalizedHint}`;
+
+  if (!bypassCache) {
+    const cached = lruGet(cacheKey);
+    if (cached) {
+      return { ...cached, cached: true, clientCacheHit: true, latencyMs: 1 };
+    }
   }
 
-  let data = null;
-  try {
-    data = await res.json();
-  } catch {
-    data = null;
+  if (inFlightRequests.has(cacheKey)) {
+    return inFlightRequests.get(cacheKey);
   }
 
-  if (!res.ok) {
-    const err = new Error(data?.error || `Lỗi máy chủ (HTTP ${res.status}).`);
-    err.status = res.status;
-    err.code = data?.code || 'API_ERROR';
-    throw err;
-  }
+  const requestPromise = (async () => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timeoutId = controller
+      ? setTimeout(() => controller.abort(), ANALYZE_TIMEOUT_MS)
+      : null;
 
-  return data;
+    let res;
+    try {
+      res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        ...(controller ? { signal: controller.signal } : {}),
+      });
+    } catch (fetchErr) {
+      const isTimeout = fetchErr?.name === 'AbortError';
+      const err = new Error(
+        isTimeout
+          ? 'Yêu cầu phân tích quá thời gian chờ (25 giây). Vui lòng thử lại.'
+          : 'Không thể kết nối máy chủ phân tích. Bạn vẫn có thể tra cứu danh mục món ăn ngoại tuyến.'
+      );
+      err.code = isTimeout ? 'REQUEST_TIMEOUT' : 'NETWORK_OFFLINE';
+      err.status = isTimeout ? 408 : 0;
+      err.retryAfterSec = 0;
+      err.retryable = true;
+      throw err;
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
+
+    let data = null;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+
+    if (!res.ok) {
+      const retryAfterSec = parseRetryAfterSec(res, data) || (res.status === 429 ? 15 : 0);
+      const err = new Error(data?.error || `Lỗi máy chủ (HTTP ${res.status}).`);
+      err.status = res.status;
+      err.code = data?.code || 'API_ERROR';
+      err.retryAfterSec = retryAfterSec;
+      err.retryable = res.status === 429 || res.status === 408 || res.status >= 500;
+      throw err;
+    }
+
+    if (data && data.result) {
+      lruSet(cacheKey, data);
+    }
+    return data;
+  })().finally(() => {
+    inFlightRequests.delete(cacheKey);
+  });
+
+  inFlightRequests.set(cacheKey, requestPromise);
+  return requestPromise;
 }
 
 export async function fetchDishes(query = '', category = '') {

@@ -13,7 +13,8 @@ import {
   validateOrigin,
 } from './security.mjs';
 import {
-  DISH_RESPONSE_JSON_SCHEMA,
+  GEMINI_COMPACT_RESPONSE_SCHEMA,
+  deriveConfidenceLabel,
   parseJsonFromText,
   validateAndNormalizeResult,
 } from './schema.mjs';
@@ -23,11 +24,15 @@ import {
   findSimilarDishes,
   getAllDishes,
   getDishBySlug,
+  matchDish,
+  normalizeVi,
 } from './catalog.mjs';
 import {
   SemanticCache,
   embedImage,
+  getVectorIndexStatus,
   getVisualRagStatus,
+  searchSimilarByVector,
   searchVisualRag,
 } from './embeddings.mjs';
 
@@ -43,6 +48,8 @@ const BASE_HEADERS = {
 // Estimated Gemini Flash-Lite pricing per 1M tokens (USD) for cost telemetry
 const INPUT_USD_PER_1M = 0.10;
 const OUTPUT_USD_PER_1M = 0.40;
+const RETRY_BACKOFF_SCHEDULE_MS = [1500, 3500, 7000];
+const PARALLEL_EMBED_TIMEOUT_MS = 2000;
 
 export function jsonResponse(statusCode, body, extraHeaders = {}) {
   return {
@@ -79,7 +86,6 @@ export function extractGroundingInfo(groundingMetadata) {
         .slice(0, 5)
     : [];
 
-  // Safely parse search suggestions without passing raw HTML to client innerHTML
   const searchSuggestions = [];
   const seenSug = new Set();
   const renderedHtml = String(groundingMetadata?.searchEntryPoint?.renderedContent || '');
@@ -124,6 +130,7 @@ function buildMockDishResponse(sampleSlug, model) {
       origin: 'Miền Bắc, Việt Nam',
       confidenceScore: 0.94,
       confidenceLabel: 'Cao',
+      isUncertain: false,
       needsDisambiguation: false,
       description: 'Phở bò truyền thống nước dùng xương bò ninh thảo mộc.',
       servingSize: '1 tô (~520 g)',
@@ -175,6 +182,7 @@ function buildMockDishResponse(sampleSlug, model) {
     origin: dish.region,
     confidenceScore: 0.93,
     confidenceLabel: 'Cao',
+    isUncertain: false,
     needsDisambiguation: false,
     description: dish.description,
     servingSize: dish.nutrition.servingLabel,
@@ -205,11 +213,11 @@ function buildGeminiPayload({
   includeMediaResolution = true,
 }) {
   const generationConfig = {
-    temperature: 0.2,
+    temperature: 0.1,
   };
   if (includeJsonSchema) {
     generationConfig.responseMimeType = 'application/json';
-    generationConfig.responseJsonSchema = DISH_RESPONSE_JSON_SCHEMA;
+    generationConfig.responseJsonSchema = GEMINI_COMPACT_RESPONSE_SCHEMA;
   }
   if (includeThinking) {
     generationConfig.thinkingConfig = { thinkingLevel: 'LOW' };
@@ -242,9 +250,35 @@ function buildGeminiPayload({
   return body;
 }
 
-async function callGeminiOnce({ endpoint, apiKey, payload, timeoutMs, fetchImpl }) {
+function parseRetryAfterMs(headers) {
+  if (!headers) return 0;
+  let raw = '';
+  if (typeof headers.get === 'function') {
+    raw = headers.get('retry-after') || '';
+  } else if (typeof headers === 'object') {
+    raw = headers['retry-after'] || headers['Retry-After'] || '';
+  }
+  const str = String(raw || '').trim();
+  if (!str) return 0;
+  const sec = Number(str);
+  if (Number.isFinite(sec) && sec > 0) {
+    return Math.round(sec * 1000);
+  }
+  const dateMs = Date.parse(str);
+  if (Number.isFinite(dateMs)) {
+    return Math.max(0, dateMs - Date.now());
+  }
+  return 0;
+}
+
+async function callGeminiOnce({ endpoint, apiKey, payload, timeoutMs, fetchImpl, externalSignal }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const onExternalAbort = () => controller.abort();
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort();
+    else externalSignal.addEventListener('abort', onExternalAbort, { once: true });
+  }
   try {
     const response = await fetchImpl(endpoint, {
       method: 'POST',
@@ -265,7 +299,144 @@ async function callGeminiOnce({ endpoint, apiKey, payload, timeoutMs, fetchImpl 
     return { response, json, rawText: text };
   } finally {
     clearTimeout(timer);
+    if (externalSignal) {
+      externalSignal.removeEventListener('abort', onExternalAbort);
+    }
   }
+}
+
+export function fuseMultimodalCandidates(enriched, { visualHits = [], textHits = [] } = {}) {
+  if (!enriched || !enriched.isFood) return enriched;
+  if (!visualHits.length && !textHits.length) return enriched;
+
+  let current = { ...enriched };
+  const vMap = new Map(visualHits.map((h) => [String(h.slug || '').toLowerCase(), h]));
+  const tMap = new Map(textHits.map((h) => [String(h.slug || '').toLowerCase(), h]));
+
+  // Safe Visual RAG Top-1 promotion when visual reference is strong and Gemini is uncertain or already listed it in topCandidates
+  if (!current.isMultiDish && visualHits.length > 0) {
+    const topV = visualHits[0];
+    const secondVSim = visualHits[1]?.similarity || 0;
+    const vMargin = topV.similarity - secondVSim;
+    const currentVSim = current.matchedSlug ? vMap.get(current.matchedSlug)?.similarity || 0 : 0;
+    const inGeminiTop = (current.topCandidates || []).some((c) => c.slug === topV.slug);
+
+    if (
+      topV.slug &&
+      topV.slug !== current.matchedSlug &&
+      topV.similarity >= 0.88 &&
+      vMargin >= 0.05 &&
+      topV.similarity - currentVSim >= 0.08 &&
+      current.confidenceScore < 0.65 &&
+      inGeminiTop
+    ) {
+      const promotedDish = getDishBySlug(topV.slug);
+      if (promotedDish) {
+        const promotedScore = Math.min(0.95, Math.round(Math.max(current.confidenceScore, topV.similarity) * 1000) / 1000);
+        current = enrichAnalysisWithCatalog({
+          ...current,
+          dishName: promotedDish.nameVi,
+          englishName: promotedDish.nameEn,
+          matchedSlug: promotedDish.slug,
+          origin: promotedDish.region,
+          confidenceScore: promotedScore,
+          confidenceLabel: deriveConfidenceLabel(promotedScore),
+          isUncertain: promotedScore < 0.6,
+          servingSize: promotedDish.nutrition.servingLabel,
+          calories: promotedDish.nutrition.calories,
+          proteinG: promotedDish.nutrition.proteinG,
+          carbsG: promotedDish.nutrition.carbsG,
+          fatG: promotedDish.nutrition.fatG,
+          fiberG: promotedDish.nutrition.fiberG,
+          ingredients: promotedDish.ingredients,
+          recipe: promotedDish.recipe,
+          allergens: promotedDish.allergens,
+          topCandidates: [
+            {
+              slug: promotedDish.slug,
+              dishName: promotedDish.nameVi,
+              score: promotedScore,
+              cue: `Đối chiếu ảnh đa góc (${Math.round(topV.similarity * 100)}%)`,
+            },
+            ...(current.topCandidates || []),
+          ],
+        });
+      }
+    }
+  }
+
+  // Boost primary confidence slightly when Visual RAG agrees on Top-1
+  const primaryV = current.matchedSlug ? vMap.get(current.matchedSlug) : null;
+  if (primaryV && primaryV.similarity >= 0.74) {
+    current.confidenceScore = Math.min(0.98, Math.round((current.confidenceScore + 0.05) * 1000) / 1000);
+    current.confidenceLabel = deriveConfidenceLabel(current.confidenceScore);
+    current.isUncertain = current.confidenceScore < 0.6;
+  }
+
+  // Build fused Top-3 distinct candidates (Gemini + Visual RAG + 768d Text Embeddings)
+  const primaryKey = current.matchedSlug || normalizeVi(current.dishName);
+  const runnerUps = new Map();
+
+  const upsertRunnerUp = (slug, dishName, baseScore, cue) => {
+    const matched = (slug && getDishBySlug(slug)) || matchDish(slug) || matchDish(dishName);
+    const canonSlug = matched ? matched.slug : String(slug || '').trim().toLowerCase();
+    const key = canonSlug || normalizeVi(dishName);
+    if (!key || key === primaryKey) return;
+    const prev = runnerUps.get(key);
+    if (!prev) {
+      runnerUps.set(key, {
+        slug: canonSlug,
+        dishName: matched ? matched.nameVi : dishName,
+        score: baseScore,
+        cue,
+      });
+    } else {
+      prev.score = Math.min(0.92, Math.max(prev.score, baseScore) + 0.10);
+      if (!prev.cue && cue) prev.cue = cue;
+    }
+  };
+
+  for (const cand of current.topCandidates || []) {
+    const key = cand.slug || normalizeVi(cand.dishName);
+    if (key === primaryKey) continue;
+    let s = Number(cand.score) || 0.35;
+    const vh = cand.slug ? vMap.get(cand.slug) : null;
+    if (vh) s = Math.min(0.92, s + 0.10);
+    upsertRunnerUp(cand.slug, cand.dishName, s, cand.cue);
+  }
+
+  for (const vh of visualHits) {
+    const visualScore = Math.max(0.20, Math.min(0.78, (vh.similarity - 0.50) * 1.4 + (vh.matchedAngles > 1 ? 0.04 : 0)));
+    upsertRunnerUp(vh.slug, vh.nameVi, visualScore, `Tương đồng thị giác (${Math.round(vh.similarity * 100)}%)`);
+  }
+
+  for (const th of textHits.slice(0, 3)) {
+    // Guardrail: never overwrite a confident Gemini Top-1 with an unrelated runner-up from 768d embedding space
+    if (th.similarity < 0.30) continue;
+    const textScore = Math.max(0.16, Math.min(0.48, th.similarity * 0.68));
+    upsertRunnerUp(th.slug, th.nameVi, textScore, th.category || 'Tương đồng đặc trưng');
+  }
+
+  const headCand = (current.topCandidates || []).find(
+    (c) => (c.slug || normalizeVi(c.dishName)) === primaryKey
+  ) || {
+    slug: current.matchedSlug || '',
+    dishName: current.dishName,
+    score: current.confidenceScore,
+    cue: primaryV ? `Khớp ảnh tham chiếu (${Math.round(primaryV.similarity * 100)}%)` : 'Nhận diện chính',
+  };
+  headCand.score = Math.max(headCand.score || 0, current.confidenceScore);
+
+  const sortedRunners = Array.from(runnerUps.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 2)
+    .map((r) => ({ ...r, score: Math.round(r.score * 1000) / 1000 }));
+
+  current.topCandidates = [headCand, ...sortedRunners];
+  const gap = current.topCandidates.length >= 2 ? current.topCandidates[0].score - current.topCandidates[1].score : 1;
+  current.needsDisambiguation = current.isUncertain || current.confidenceScore < 0.7 || gap < 0.2;
+
+  return current;
 }
 
 export async function analyzeRequest({
@@ -322,6 +493,8 @@ export async function analyzeRequest({
       mode: 'mock',
       model,
       cached: false,
+      schemaValid: true,
+      schemaWarnings: [],
       latencyMs: Date.now() - startedAt,
       estimatedCostUsd: 0,
       result: mockResult,
@@ -337,12 +510,12 @@ export async function analyzeRequest({
     });
   }
 
-  // 5. Semantic / exact cache lookup & optional multi-angle Visual RAG
+  // 5. Exact hash cache lookup (< 0.1ms)
   const imageHash = crypto.createHash('sha256').update(buffer).digest('hex');
-  let imageVector = null;
   const skipSemanticCache = body?.skipSemanticCache === true;
   const canCheckCache = !useGrounding && !userHint && !skipSemanticCache;
   const visualRagEnabled = getVisualRagStatus().ready && body?.useVisualRag !== false;
+  const textIndexEnabled = getVectorIndexStatus().ready && body?.useVisualRag !== false;
 
   if (canCheckCache) {
     const exactHit = semanticCache.getByHash(imageHash);
@@ -353,6 +526,8 @@ export async function analyzeRequest({
         model,
         cached: true,
         cacheType: 'exact',
+        schemaValid: true,
+        schemaWarnings: [],
         latencyMs: Date.now() - startedAt,
         estimatedCostUsd: 0,
         result: exactHit.result,
@@ -362,47 +537,42 @@ export async function analyzeRequest({
     }
   }
 
-  const shouldEmbedForCache = canCheckCache && typeof semanticCache.size === 'function' && semanticCache.size() > 0;
-  if (shouldEmbedForCache || visualRagEnabled) {
-    imageVector = await embedImage(base64, mimeType, { apiKey, fetchImpl, env }).catch(() => null);
-  }
-
-  if (canCheckCache && imageVector) {
-    const semHit = semanticCache.get(imageVector);
-    if (semHit) {
-      return jsonResponse(200, {
-        ok: true,
-        mode: 'live',
-        model,
-        cached: true,
-        cacheType: 'semantic',
-        similarity: semHit.similarity,
-        latencyMs: Date.now() - startedAt,
-        estimatedCostUsd: 0,
-        result: semHit.value.result,
-        visualRagHints: semHit.value.visualRagHints || [],
-        grounding: semHit.value.grounding,
-      });
-    }
-  }
-
-  const visualRagHints =
-    imageVector && visualRagEnabled
-      ? searchVisualRag(imageVector, { limit: 3, minSimilarity: 0.68 })
-      : [];
-
-  // 6. Live Gemini REST generateContent call
-  const catalogSlugs = getAllDishes().map((d) => d.slug);
-  const prompt = buildSystemPrompt({
-    catalogSlugs,
-    userHint,
-    visualRagCandidates: visualRagHints,
-  });
+  // 6. Parallel execution: kick off Gemini generateContent IMMEDIATELY alongside 768d embedImage
+  const prompt = buildSystemPrompt({ userHint });
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const timeoutMs = resolveTimeoutMs(env);
+  const maxRetryBudgetMs = env.NETLIFY === 'true' ? 8800 : Math.max(timeoutMs, 26000);
 
-  let attempt;
-  try {
+  const hasCachedVectors =
+    canCheckCache &&
+    ((semanticCache.vectorEntries && semanticCache.vectorEntries.size > 0) ||
+      (typeof semanticCache.size === 'function' && semanticCache.size() > 0));
+  const shouldEmbed = hasCachedVectors || visualRagEnabled || textIndexEnabled;
+
+  const generateAbort = new AbortController();
+  let semanticHitResolved = null;
+
+  const embedPromise = shouldEmbed
+    ? embedImage(base64, mimeType, {
+        apiKey,
+        fetchImpl,
+        env,
+        timeoutMs: PARALLEL_EMBED_TIMEOUT_MS,
+      })
+        .then((vec) => {
+          if (vec && canCheckCache) {
+            const semHit = semanticCache.get(vec);
+            if (semHit) {
+              semanticHitResolved = semHit;
+              generateAbort.abort();
+            }
+          }
+          return vec;
+        })
+        .catch(() => null)
+    : Promise.resolve(null);
+
+  const runGenerateFlow = async () => {
     const primaryPayload = buildGeminiPayload({
       prompt,
       mimeType,
@@ -411,14 +581,21 @@ export async function analyzeRequest({
       includeThinking: true,
       includeJsonSchema: true,
     });
-    attempt = await callGeminiOnce({ endpoint, apiKey, payload: primaryPayload, timeoutMs, fetchImpl });
+    let res = await callGeminiOnce({
+      endpoint,
+      apiKey,
+      payload: primaryPayload,
+      timeoutMs,
+      fetchImpl,
+      externalSignal: generateAbort.signal,
+    });
 
     // Clean fallback if API rejects thinkingConfig, responseJsonSchema, or mediaResolution
-    if (!attempt.response.ok && attempt.response.status === 400) {
-      const errMsg = String(attempt.json?.error?.message || '').toLowerCase();
-      const mentionsThinking = errMsg.includes('thinking');
+    if (!res.response.ok && res.response.status === 400) {
+      const errMsg = String(res.json?.error?.message || '').toLowerCase();
+      const mentionsThinking = errMsg.includes('thinking') || errMsg.includes('invalid argument');
       const mentionsSchema = errMsg.includes('schema') || errMsg.includes('json') || errMsg.includes('tool');
-      const mentionsMedia = errMsg.includes('media');
+      const mentionsMedia = errMsg.includes('media') || errMsg.includes('invalid argument');
       if (mentionsThinking || mentionsSchema || mentionsMedia) {
         const fallbackPayload = buildGeminiPayload({
           prompt,
@@ -429,19 +606,72 @@ export async function analyzeRequest({
           includeJsonSchema: !mentionsSchema,
           includeMediaResolution: !mentionsMedia,
         });
-        attempt = await callGeminiOnce({ endpoint, apiKey, payload: fallbackPayload, timeoutMs, fetchImpl });
+        res = await callGeminiOnce({
+          endpoint,
+          apiKey,
+          payload: fallbackPayload,
+          timeoutMs,
+          fetchImpl,
+          externalSignal: generateAbort.signal,
+        });
       }
-    } else if (!attempt.response.ok && (attempt.response.status >= 500 || attempt.response.status === 429)) {
-      // Up to 2 retries with backoff on transient upstream 5xx / 429 demand spikes
-      for (const delayMs of [800, 1800]) {
+    } else if (!res.response.ok && (res.response.status >= 500 || res.response.status === 429)) {
+      // Respect Retry-After with jittered exponential backoff [1500, 3500, 7000]ms inside budget
+      for (const baseBackoffMs of RETRY_BACKOFF_SCHEDULE_MS) {
+        if (generateAbort.signal.aborted) break;
+        const elapsed = Date.now() - startedAt;
+        const remainingBudget = maxRetryBudgetMs - elapsed;
+        if (remainingBudget < 1800) break;
+
+        const retryAfterMs = parseRetryAfterMs(res.response.headers);
+        const jitterMs = Math.floor(Math.random() * 400);
+        const delayMs = Math.min(
+          Math.max(baseBackoffMs, retryAfterMs) + jitterMs,
+          Math.max(500, remainingBudget - 1500)
+        );
         await new Promise((r) => setTimeout(r, delayMs));
-        attempt = await callGeminiOnce({ endpoint, apiKey, payload: primaryPayload, timeoutMs, fetchImpl });
-        if (attempt.response.ok || (attempt.response.status < 500 && attempt.response.status !== 429)) {
+        if (generateAbort.signal.aborted) break;
+
+        res = await callGeminiOnce({
+          endpoint,
+          apiKey,
+          payload: primaryPayload,
+          timeoutMs,
+          fetchImpl,
+          externalSignal: generateAbort.signal,
+        });
+        if (res.response.ok || (res.response.status < 500 && res.response.status !== 429)) {
           break;
         }
       }
     }
-  } catch (err) {
+    return res;
+  };
+
+  const [genSettled, embedSettled] = await Promise.allSettled([runGenerateFlow(), embedPromise]);
+  const imageVector = embedSettled.status === 'fulfilled' ? embedSettled.value : null;
+
+  // Return validated semantic cache hit immediately (with schemaValid: true!)
+  if (semanticHitResolved) {
+    return jsonResponse(200, {
+      ok: true,
+      mode: 'live',
+      model,
+      cached: true,
+      cacheType: 'semantic',
+      similarity: semanticHitResolved.similarity,
+      schemaValid: true,
+      schemaWarnings: [],
+      latencyMs: Date.now() - startedAt,
+      estimatedCostUsd: 0,
+      result: semanticHitResolved.value.result,
+      visualRagHints: semanticHitResolved.value.visualRagHints || [],
+      grounding: semanticHitResolved.value.grounding,
+    });
+  }
+
+  if (genSettled.status === 'rejected') {
+    const err = genSettled.reason;
     if (err && err.name === 'AbortError') {
       return jsonResponse(504, {
         error: 'Quá thời gian chờ phản hồi từ Gemini AI. Vui lòng thử lại.',
@@ -453,6 +683,8 @@ export async function analyzeRequest({
       code: 'UPSTREAM_NETWORK_ERROR',
     });
   }
+
+  let attempt = genSettled.value;
 
   if (!attempt.response.ok) {
     const detail = redactSecrets(attempt.json?.error?.message || '', apiKey);
@@ -479,7 +711,6 @@ export async function analyzeRequest({
 
   let parsedObj = parseJsonFromText(rawText);
   if (!parsedObj) {
-    // Single retry if upstream returned truncated/non-JSON response
     try {
       const retryPayload = buildGeminiPayload({
         prompt,
@@ -511,7 +742,22 @@ export async function analyzeRequest({
   }
 
   const { valid, errors, normalized } = validateAndNormalizeResult(parsedObj);
-  const enriched = enrichAnalysisWithCatalog(normalized);
+  const baseEnriched = enrichAnalysisWithCatalog(normalized);
+
+  // 7. Post-generation Multimodal Reranking (Visual RAG + 768d Text Embeddings in < 1ms)
+  const visualRagHints =
+    imageVector && visualRagEnabled
+      ? searchVisualRag(imageVector, { limit: 5, minSimilarity: 0.62 })
+      : [];
+  const textEmbeddingHits =
+    imageVector && textIndexEnabled
+      ? searchSimilarByVector(imageVector, '', 5)
+      : [];
+  const enriched = fuseMultimodalCandidates(baseEnriched, {
+    visualHits: visualRagHints,
+    textHits: textEmbeddingHits,
+  });
+
   const grounding = extractGroundingInfo(candidate?.groundingMetadata);
 
   const usage = attempt.json?.usageMetadata || {};

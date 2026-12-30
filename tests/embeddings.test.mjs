@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { PROJECT_ROOT } from '../server/core/config.mjs';
+import { getAllDishes } from '../server/core/catalog.mjs';
 import {
   SemanticCache,
   cosineSimilarity,
@@ -15,6 +17,7 @@ import {
   searchSimilarByVector,
   searchVisualRag,
 } from '../server/core/embeddings.mjs';
+import { loadEvalExclusions, normalizeCommonsFile } from '../scripts/build-visual-rag.mjs';
 
 describe('cosineSimilarity', () => {
   it('computes identical, orthogonal, opposite, zero, and mismatched vectors', () => {
@@ -32,13 +35,11 @@ describe('SemanticCache', () => {
     const cache = new SemanticCache({ threshold: 0.96, maxEntries: 5 });
     cache.set([1, 0, 0], { dishName: 'Phở Bò' });
 
-    // cos([1, 0, 0], [0.99, 0.14, 0]) ≈ 0.9901 >= 0.96
     const hit = cache.get([0.99, 0.14, 0]);
     assert.ok(hit);
     assert.ok(hit.similarity >= 0.96);
     assert.equal(hit.value.dishName, 'Phở Bò');
 
-    // cos([1, 0, 0], [0.8, 0.6, 0]) = 0.8 < 0.96
     const miss = cache.get([0.8, 0.6, 0]);
     assert.equal(miss, null);
   });
@@ -47,8 +48,8 @@ describe('SemanticCache', () => {
     const cache = new SemanticCache({ threshold: 0.96, maxEntries: 2 });
     cache.setByHash('h1', { id: 1 });
     cache.setByHash('h2', { id: 2 });
-    assert.deepEqual(cache.getByHash('h1'), { id: 1 }); // refresh h1
-    cache.setByHash('h3', { id: 3 }); // evicts h2
+    assert.deepEqual(cache.getByHash('h1'), { id: 1 });
+    cache.setByHash('h3', { id: 3 });
 
     assert.equal(cache.getByHash('h2'), null);
     assert.deepEqual(cache.getByHash('h1'), { id: 1 });
@@ -114,7 +115,7 @@ describe('embedText & embedImage', () => {
     assert.equal(calls[1].body.content.parts[0].inlineData.data, 'AAAA');
   });
 
-  it('loads default placeholder dish-embeddings.json status cleanly', () => {
+  it('loads dish-embeddings.json covering all 125 catalog dishes', () => {
     const data = loadDishEmbeddings();
     assert.equal(data.model, 'gemini-embedding-2');
     assert.equal(data.dimensions, 768);
@@ -123,18 +124,21 @@ describe('embedText & embedImage', () => {
     assert.equal(status.model, 'gemini-embedding-2');
     assert.equal(status.dimensions, 768);
     assert.equal(typeof status.ready, 'boolean');
+    if (status.ready) {
+      assert.equal(status.count, getAllDishes().length);
+    }
   });
 });
 
-describe('searchVisualRag & getVisualRagStatus', () => {
+describe('searchVisualRag, getVisualRagStatus & Zero-Leakage Guarantee', () => {
   it('deduplicates by slug keeping max similarity, counts matchedAngles, and enforces minSimilarity & limit', () => {
     const items = [
       { slug: 'pho-bo', nameVi: 'Phở Bò', angleTag: 'top-down', embedding: [0.9, 0.435, 0] },
       { slug: 'pho-bo', nameVi: 'Phở Bò', angleTag: 'angle-45', embedding: [0.99, 0.141, 0] },
-      { slug: 'pho-bo', nameVi: 'Phở Bò', angleTag: 'close-up', embedding: [0.5, 0.866, 0] }, // below 0.65
+      { slug: 'pho-bo', nameVi: 'Phở Bò', angleTag: 'close-up', embedding: [0.5, 0.866, 0] },
       { slug: 'bun-bo-hue', nameVi: 'Bún Bò Huế', angleTag: 'top-down', embedding: [0.85, 0.526, 0] },
       { slug: 'mi-quang', nameVi: 'Mì Quảng', angleTag: 'angle-45', embedding: [0.75, 0.661, 0] },
-      { slug: 'banh-mi', nameVi: 'Bánh Mì', angleTag: 'close-up', embedding: [0, 1, 0] }, // 0.0 < 0.65
+      { slug: 'banh-mi', nameVi: 'Bánh Mì', angleTag: 'close-up', embedding: [0, 1, 0] },
     ];
 
     const results = searchVisualRag([1, 0, 0], { limit: 2, minSimilarity: 0.65, items });
@@ -191,6 +195,35 @@ describe('searchVisualRag & getVisualRagStatus', () => {
     } finally {
       if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
     }
+  });
+
+  it('enforces 100% ZERO overlap (commonsFile, sourceUrl File: refs, and sha256) between visual-rag-index.json and eval/dataset/LICENSE_MANIFEST.json', () => {
+    const manifestPath = path.join(PROJECT_ROOT, 'eval', 'dataset', 'LICENSE_MANIFEST.json');
+    const vrag = loadVisualRagIndex();
+    if (!fs.existsSync(manifestPath) || vrag.status !== 'ready') return;
+
+    const { excludedFiles, excludedSha256 } = loadEvalExclusions(manifestPath);
+    assert.ok(excludedFiles.size >= 100, 'Expected eval manifest exclusions to be loaded');
+    assert.ok(excludedSha256.size >= 100, 'Expected eval sha256 exclusions to be loaded');
+
+    const status = getVisualRagStatus();
+    assert.ok(status.uniqueDishes >= 40, `Expected >= 40 unique dishes in Visual RAG, got ${status.uniqueDishes}`);
+
+    const leakedFiles = [];
+    const leakedShas = [];
+    for (const item of vrag.items) {
+      const normFile = normalizeCommonsFile(item.commonsFile);
+      if (normFile && excludedFiles.has(normFile)) {
+        leakedFiles.push(`${item.slug}:${item.commonsFile}`);
+      }
+      const sha = String(item.sha256 || '').trim().toLowerCase();
+      if (sha && excludedSha256.has(sha)) {
+        leakedShas.push(`${item.slug}:${sha}`);
+      }
+    }
+
+    assert.deepEqual(leakedFiles, [], `Visual RAG commonsFile overlap with eval dataset: ${leakedFiles.join(', ')}`);
+    assert.deepEqual(leakedShas, [], `Visual RAG sha256 overlap with eval dataset: ${leakedShas.join(', ')}`);
   });
 
   it('aborts slow embedImage requests after timeoutMs', async () => {

@@ -8,7 +8,10 @@ import {
 
 export const DEFAULT_EMBEDDINGS_PATH = path.join(PROJECT_ROOT, 'data', 'dish-embeddings.json');
 export const DEFAULT_VISUAL_RAG_PATH = path.join(PROJECT_ROOT, 'data', 'visual-rag-index.json');
-const DEFAULT_EMBED_TIMEOUT_MS = 2500;
+const DEFAULT_EMBED_TIMEOUT_MS = 2000;
+
+const dishEmbeddingsMemo = new Map();
+const visualRagMemo = new Map();
 
 export function cosineSimilarity(vecA, vecB) {
   if (!Array.isArray(vecA) || !Array.isArray(vecB)) return 0;
@@ -43,7 +46,6 @@ export class SemanticCache {
   getByHash(hash) {
     if (!hash || !this.hashEntries.has(hash)) return null;
     const value = this.hashEntries.get(hash);
-    // Refresh LRU order
     this.hashEntries.delete(hash);
     this.hashEntries.set(hash, value);
     return value;
@@ -81,7 +83,6 @@ export class SemanticCache {
 
     if (!bestEntry) return null;
 
-    // Refresh LRU order for matched vector entry
     this.vectorEntries.delete(bestKey);
     this.vectorEntries.set(bestKey, bestEntry);
     return { similarity: bestSim, value: bestEntry.value };
@@ -171,16 +172,28 @@ export function loadDishEmbeddings(filePath = DEFAULT_EMBEDDINGS_PATH) {
   };
 
   try {
-    if (!fs.existsSync(filePath)) return fallback;
-    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const resolved = path.resolve(filePath);
+    if (!fs.existsSync(resolved)) {
+      dishEmbeddingsMemo.delete(resolved);
+      return fallback;
+    }
+    const stat = fs.statSync(resolved);
+    const cached = dishEmbeddingsMemo.get(resolved);
+    if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+      return cached.data;
+    }
+
+    const parsed = JSON.parse(fs.readFileSync(resolved, 'utf8'));
     if (!parsed || typeof parsed !== 'object') return fallback;
-    return {
+    const data = {
       model: parsed.model || fallback.model,
       dimensions: Number(parsed.dimensions) || EMBEDDING_DIMENSIONS,
       generatedAt: parsed.generatedAt || null,
       status: parsed.status || 'pending_api_key',
       items: Array.isArray(parsed.items) ? parsed.items : [],
     };
+    dishEmbeddingsMemo.set(resolved, { mtimeMs: stat.mtimeMs, size: stat.size, data });
+    return data;
   } catch {
     return fallback;
   }
@@ -240,16 +253,35 @@ export function loadVisualRagIndex(filePath = DEFAULT_VISUAL_RAG_PATH) {
   };
 
   try {
-    if (!fs.existsSync(filePath)) return fallback;
-    const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const resolved = path.resolve(filePath);
+    if (!fs.existsSync(resolved)) {
+      visualRagMemo.delete(resolved);
+      return fallback;
+    }
+    const stat = fs.statSync(resolved);
+    const cached = visualRagMemo.get(resolved);
+    if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+      return cached.data;
+    }
+
+    const parsed = JSON.parse(fs.readFileSync(resolved, 'utf8'));
     if (!parsed || typeof parsed !== 'object') return fallback;
-    return {
+    const uniqueSlugs = new Set();
+    const items = Array.isArray(parsed.items) ? parsed.items : [];
+    for (const item of items) {
+      const slug = String(item?.slug || '').trim().toLowerCase();
+      if (slug) uniqueSlugs.add(slug);
+    }
+    const data = {
       model: parsed.model || fallback.model,
       dimensions: Number(parsed.dimensions) || EMBEDDING_DIMENSIONS,
       generatedAt: parsed.generatedAt || null,
       status: parsed.status || 'pending_build',
-      items: Array.isArray(parsed.items) ? parsed.items : [],
+      items,
+      uniqueDishCount: uniqueSlugs.size,
     };
+    visualRagMemo.set(resolved, { mtimeMs: stat.mtimeMs, size: stat.size, data });
+    return data;
   } catch {
     return fallback;
   }
@@ -257,16 +289,20 @@ export function loadVisualRagIndex(filePath = DEFAULT_VISUAL_RAG_PATH) {
 
 export function getVisualRagStatus(filePath = DEFAULT_VISUAL_RAG_PATH) {
   const data = loadVisualRagIndex(filePath);
-  const uniqueSlugs = new Set();
-  for (const item of data.items) {
-    const slug = String(item?.slug || '').trim().toLowerCase();
-    if (slug) uniqueSlugs.add(slug);
+  let uniqueDishes = data.uniqueDishCount;
+  if (typeof uniqueDishes !== 'number') {
+    const s = new Set();
+    for (const item of data.items) {
+      const slug = String(item?.slug || '').trim().toLowerCase();
+      if (slug) s.add(slug);
+    }
+    uniqueDishes = s.size;
   }
   return {
     ready: data.status === 'ready' && data.items.length > 0,
     status: data.status,
     count: data.items.length,
-    uniqueDishes: uniqueSlugs.size,
+    uniqueDishes,
     model: data.model,
     dimensions: data.dimensions,
     generatedAt: data.generatedAt,

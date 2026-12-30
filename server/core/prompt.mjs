@@ -18,6 +18,7 @@ export function buildSystemPrompt({ userHint = '', visualRagCandidates = [] } = 
     '- Xôi xéo (xôi vàng phủ đậu xanh thái lát mịn, hành phi) vs Xôi mặn (xôi trắng phủ lạp xưởng, chà bông, chả lụa, trứng cút) vs Cơm cháy Ninh Bình (tảng cơm chiên phồng giòn khô) vs Cơm niêu (cơm trắng trong niêu đất).',
     '- Bánh bèo (bột gạo trắng đục trong chén sứ nhỏ rắc tôm chấy đỏ) vs Bánh bột lọc (vỏ bột năng TRONG SUỐT thấy tôm thịt đỏ bên trong) vs Bánh cuốn (bánh ướt trắng mỏng mềm cuộn thịt mộc nhĩ, không phải Chả giò chiên vàng).',
     '- Bánh xèo (bánh lớn mỏng giòn vàng nghệ gấp đôi bán nguyệt nhân tôm thịt giá đỗ, ăn kèm rau sống cuốn bánh tráng) vs Bánh khọt (nhiều chiếc bánh tròn NHỎ hình chén mini đổ khuôn, mặt trắng/vàng nhạt phủ 1 con tôm & mỡ hành).',
+    '- Bò kho ăn kèm bánh mì chấm (tô nước sệt đỏ cam, thịt bò hầm cà rốt) là Bò kho, KHÔNG phải Bánh mì; Bánh mì tròn kẹp patty bò/phô mai/xà lách là Burger bò.',
     '- Bánh chưng (khối VUÔNG lớn) vs Bánh tét (đòn TRỤ TRÒN/khoanh tròn) vs Nem chua (gói lá chuối vuông nhỏ treo chùm hoặc nem hồng).',
     '- Takoyaki (viên bánh bạch tuộc tròn sốt nâu/mayo/cá bào hoặc xiên trong tủ hộp chữ Nhật たこやき) không phải Gà rán; Caesar Salad (xà lách romaine, croutons, Parmesan) không phải mì Ý.',
     '3. NHIỀU MÓN: Ảnh ghép đôi trái-phải (split collage) HOẶC >=2 tô/đĩa/nồi món chính khác nhau -> isMultiDish=true, điền đủ từng món vào items[] và topCandidates[].',

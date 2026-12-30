@@ -37,7 +37,7 @@ import {
 } from './embeddings.mjs';
 
 const defaultRateLimiter = createRateLimiter(getRateLimitConfig());
-const defaultSemanticCache = new SemanticCache();
+const defaultSemanticCache = new SemanticCache({ threshold: 0.985 });
 
 const BASE_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -313,22 +313,29 @@ export function fuseMultimodalCandidates(enriched, { visualHits = [], textHits =
   let current = { ...enriched };
   const vMap = new Map(visualHits.map((h) => [String(h.slug || '').toLowerCase(), h]));
 
-  // Safe Visual RAG Top-1 promotion when visual reference is strong and Gemini is uncertain or already listed it in topCandidates
-  if (!current.isMultiDish && visualHits.length > 0) {
+  // Visual RAG Top-1 promotion: rescue uncertain/misaligned predictions without overriding confident (>= 0.88) matches
+  if (!current.isMultiDish && current.confidenceScore < 0.88 && visualHits.length > 0) {
     const topV = visualHits[0];
     const secondVSim = visualHits[1]?.similarity || 0;
     const vMargin = topV.similarity - secondVSim;
     const currentVSim = current.matchedSlug ? vMap.get(current.matchedSlug)?.similarity || 0 : 0;
     const inGeminiTop = (current.topCandidates || []).some((c) => c.slug === topV.slug);
+    const strongMultiAngle =
+      topV.similarity >= 0.82 &&
+      (Number(topV.matchedAngles) || 1) >= 2 &&
+      vMargin >= 0.03 &&
+      topV.similarity - currentVSim >= 0.05 &&
+      current.confidenceScore < 0.85;
+    const strongHighSim =
+      topV.similarity >= 0.86 &&
+      vMargin >= 0.04 &&
+      topV.similarity - currentVSim >= 0.06 &&
+      (inGeminiTop || current.confidenceScore < 0.78);
 
     if (
       topV.slug &&
       topV.slug !== current.matchedSlug &&
-      topV.similarity >= 0.88 &&
-      vMargin >= 0.05 &&
-      topV.similarity - currentVSim >= 0.08 &&
-      current.confidenceScore < 0.65 &&
-      inGeminiTop
+      (strongMultiAngle || strongHighSim)
     ) {
       const promotedDish = getDishBySlug(topV.slug);
       if (promotedDish) {
@@ -777,7 +784,13 @@ export async function analyzeRequest({
 
   if (canCheckCache && enriched.isFood) {
     semanticCache.setByHash(imageHash, { result: enriched, grounding, visualRagHints });
-    if (imageVector) {
+    // Only populate cross-image semantic vector cache with high-confidence, unambiguous hits
+    if (
+      imageVector &&
+      enriched.confidenceScore >= 0.85 &&
+      !enriched.needsDisambiguation &&
+      !enriched.isUncertain
+    ) {
       semanticCache.set(imageVector, { result: enriched, grounding, visualRagHints });
     }
   }

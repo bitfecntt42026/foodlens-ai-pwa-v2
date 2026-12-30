@@ -1,11 +1,15 @@
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import {
   MAX_REQUEST_BODY_BYTES,
   PROJECT_ROOT,
+  getLocalAiUrl,
+  getRecognizerProvider,
   resolveServerModel,
 } from './core/config.mjs';
 import { analyzeRequest, jsonResponse } from './core/analyzer.mjs';
@@ -17,6 +21,8 @@ import {
   searchDishes,
 } from './core/catalog.mjs';
 import { getVectorIndexStatus, getVisualRagStatus } from './core/embeddings.mjs';
+import { checkLocalAiHealth } from './core/local-ai-client.mjs';
+import { isPrivateLanHostname } from './core/security.mjs';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -156,6 +162,7 @@ function resolveStaticFile(pathname) {
 export function createAppServer(options = {}) {
   const env = options.env || process.env;
   const fetchImpl = options.fetchImpl || globalThis.fetch;
+  const localAiFetchImpl = options.localAiFetchImpl || globalThis.fetch;
   const rateLimiter = options.rateLimiter;
 
   const server = http.createServer(async (req, res) => {
@@ -183,13 +190,45 @@ export function createAppServer(options = {}) {
     // API: Health
     if (pathname === '/api/health' && method === 'GET') {
       const dishes = getAllDishes();
+      const provider = getRecognizerProvider(env);
+      const localAiUrl = getLocalAiUrl(env);
+      const hasGeminiKey = Boolean(String(env.GEMINI_API_KEY || '').trim());
+      const geminiModel = resolveServerModel(env);
+      const shouldProbeLocal = provider !== 'gemini' || Boolean(options.localAiFetchImpl);
+      const localAi = shouldProbeLocal
+        ? await checkLocalAiHealth({
+            baseUrl: localAiUrl,
+            fetchImpl: localAiFetchImpl,
+            env,
+          })
+        : {
+            ready: false,
+            url: localAiUrl,
+            backend: null,
+            model: null,
+            device: null,
+            indexSize: 0,
+          };
+
       sendPayload(
         req,
         res,
         jsonResponse(200, {
           ok: true,
-          model: resolveServerModel(env),
-          hasApiKey: Boolean(String(env.GEMINI_API_KEY || '').trim()),
+          provider,
+          model: provider === 'local' ? (localAi.model || 'local-ai') : geminiModel,
+          geminiModel,
+          hasGeminiKey,
+          hasApiKey: hasGeminiKey,
+          localAi: {
+            ready: Boolean(localAi.ready),
+            url: localAi.url,
+            backend: localAi.backend,
+            model: localAi.model,
+            device: localAi.device,
+            indexSize: localAi.indexSize || 0,
+            ...(localAi.error ? { error: localAi.error } : {}),
+          },
           catalogCount: dishes.length,
           vectorIndex: getVectorIndexStatus(),
           visualRag: getVisualRagStatus(),
@@ -368,16 +407,155 @@ export function createAppServer(options = {}) {
   return server;
 }
 
+function getLanIpv4Addresses() {
+  const ifaces = os.networkInterfaces();
+  const privateIps = [];
+  const otherIps = [];
+  for (const entries of Object.values(ifaces)) {
+    for (const info of entries || []) {
+      if (info && info.family === 'IPv4' && !info.internal && info.address) {
+        if (isPrivateLanHostname(info.address)) privateIps.push(info.address);
+        else otherIps.push(info.address);
+      }
+    }
+  }
+  return [...privateIps, ...otherIps];
+}
+
+function resolveLocalAiPython(env = process.env) {
+  const explicit = String(env.LOCAL_AI_PYTHON || '').trim();
+  if (explicit) return explicit;
+  const candidates = [
+    '/home/vincent/Bản tải về/foodlens-ai-pwa-v2/.venv/bin/python3',
+    path.join(PROJECT_ROOT, '.venv', 'bin', 'python3'),
+  ];
+  for (const bin of candidates) {
+    try {
+      if (fs.existsSync(bin)) return bin;
+    } catch {
+      // ignore fs error
+    }
+  }
+  return 'python3';
+}
+
+async function ensureLocalAiProcess(env = process.env) {
+  if (env.SKIP_LOCAL_AI_SPAWN === '1') return null;
+  const provider = getRecognizerProvider(env);
+  if (provider === 'gemini') return null;
+
+  const localAiUrl = getLocalAiUrl(env);
+  const existing = await checkLocalAiHealth({ baseUrl: localAiUrl, env, timeoutMs: 1000 });
+  if (existing.ready || existing.ok) {
+    console.log(
+      `Local AI already running at ${localAiUrl} (backend=${existing.backend || 'unknown'}, device=${existing.device || 'unknown'}, index=${existing.indexSize})`
+    );
+    return null;
+  }
+
+  const scriptPath = path.join(PROJECT_ROOT, 'local_ai', 'server.py');
+  if (!fs.existsSync(scriptPath)) {
+    console.warn(`Local AI server script not found at ${scriptPath}. Serving PWA + catalog only.`);
+    return null;
+  }
+
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(localAiUrl);
+  } catch {
+    parsedUrl = new URL('http://127.0.0.1:8889');
+  }
+  const childHost = parsedUrl.hostname || '127.0.0.1';
+  const childPort = parsedUrl.port || '8889';
+  const pythonBin = resolveLocalAiPython(env);
+
+  console.log(`Starting Local AI server: ${pythonBin} local_ai/server.py (${childHost}:${childPort})`);
+  const child = spawn(pythonBin, [scriptPath], {
+    cwd: PROJECT_ROOT,
+    stdio: 'inherit',
+    env: {
+      ...env,
+      HOST: childHost,
+      PORT: childPort,
+    },
+  });
+
+  child.on('error', (err) => {
+    console.warn(`Failed to spawn Local AI server (${pythonBin}): ${err.message}`);
+  });
+
+  // Poll health in background without blocking static PWA startup
+  let stopped = false;
+  child.once('exit', (code, signal) => {
+    stopped = true;
+    if (signal !== 'SIGTERM' && signal !== 'SIGINT' && code !== 0 && code !== null) {
+      console.warn(`Local AI server exited with code ${code}`);
+    }
+  });
+
+  (async () => {
+    const deadline = Date.now() + 90_000;
+    while (!stopped && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 1500));
+      if (stopped) break;
+      const health = await checkLocalAiHealth({ baseUrl: localAiUrl, env, timeoutMs: 1200 });
+      if (health.ready) {
+        console.log(
+          `Local AI sẵn sàng at ${localAiUrl} (backend=${health.backend || 'local'}, model=${health.model || 'unknown'}, device=${health.device || 'cpu'}, index=${health.indexSize})`
+        );
+        return;
+      }
+    }
+  })().catch(() => {});
+
+  return child;
+}
+
 // Start server directly when run via `npm run dev`
 const isDirectRun =
   process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
 
 if (isDirectRun) {
   const port = Number(process.env.PORT) || 8888;
+  const host = String(process.env.HOST || '0.0.0.0').trim() || '0.0.0.0';
   const server = createAppServer();
-  server.listen(port, '0.0.0.0', () => {
-    const hasKey = Boolean(String(process.env.GEMINI_API_KEY || '').trim());
+  let localAiChild = null;
+
+  const cleanup = () => {
+    if (localAiChild && !localAiChild.killed) {
+      try {
+        localAiChild.kill('SIGTERM');
+      } catch {
+        // ignore kill error
+      }
+    }
+  };
+
+  process.on('SIGINT', () => {
+    cleanup();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  });
+  process.on('SIGTERM', () => {
+    cleanup();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  });
+  process.on('exit', cleanup);
+
+  server.listen(port, host, () => {
+    const provider = getRecognizerProvider();
+    const hasGeminiKey = Boolean(String(process.env.GEMINI_API_KEY || '').trim());
+    const lanIps = getLanIpv4Addresses();
     console.log(`FoodLens AI v2 running at http://localhost:${port}`);
-    console.log(`Model: ${resolveServerModel()} | GEMINI_API_KEY: ${hasKey ? 'configured' : 'missing (catalog/demo ready)'}`);
+    if (lanIps.length > 0) {
+      console.log(`Wi-Fi LAN (phone): http://${lanIps[0]}:${port}`);
+    }
+    console.log(
+      `Provider: ${provider} | LOCAL_AI_URL: ${getLocalAiUrl()} | Gemini fallback: ${hasGeminiKey ? 'configured (opt-in)' : 'off (no key)'}`
+    );
+    ensureLocalAiProcess(process.env).then((child) => {
+      localAiChild = child;
+    });
   });
 }

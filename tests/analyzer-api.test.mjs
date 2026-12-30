@@ -96,6 +96,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
   before(async () => {
     server = createAppServer({
       env: {
+        RECOGNIZER_PROVIDER: 'gemini',
         GEMINI_API_KEY: 'AIzaFakeTestKey1234567890',
         GEMINI_MODEL: 'gemini-3.5-flash-lite',
         ALLOWED_ORIGINS: 'http://localhost:8888,http://127.0.0.1:8888',
@@ -353,7 +354,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
       fetchImpl: customFetch,
       rateLimiter: rl,
       semanticCache: cache,
-      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
+      env: { RECOGNIZER_PROVIDER: 'gemini', GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
     });
     assert.equal(first.statusCode, 200);
     const firstBody = JSON.parse(first.body);
@@ -370,7 +371,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
       fetchImpl: customFetch,
       rateLimiter: rl,
       semanticCache: cache,
-      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
+      env: { RECOGNIZER_PROVIDER: 'gemini', GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
     });
     const exactBody = JSON.parse(exact.body);
     assert.equal(exactBody.cached, true);
@@ -386,7 +387,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
       fetchImpl: customFetch,
       rateLimiter: rl,
       semanticCache: cache,
-      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
+      env: { RECOGNIZER_PROVIDER: 'gemini', GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
     });
     const semBody = JSON.parse(sem.body);
     assert.equal(semBody.cached, true);
@@ -445,7 +446,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
       fetchImpl: slowBadJsonFetch,
       rateLimiter: createRateLimiter({ max: 100, windowMs: 60_000 }),
       semanticCache: new SemanticCache(),
-      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890', REQUEST_TIMEOUT_MS: '1500' },
+      env: { RECOGNIZER_PROVIDER: 'gemini', GEMINI_API_KEY: 'AIzaFakeTestKey1234567890', REQUEST_TIMEOUT_MS: '1500' },
     });
     assert.equal(res.statusCode, 502);
     assert.equal(calls, 1, 'Should skip JSON-repair retry when remaining budget < 3000ms');
@@ -456,7 +457,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
       clientIp: '127.0.0.1',
       rateLimiter: createRateLimiter({ max: 100, windowMs: 60_000 }),
       semanticCache: new SemanticCache(),
-      env: { GEMINI_API_KEY: '' },
+      env: { RECOGNIZER_PROVIDER: 'gemini', GEMINI_API_KEY: '' },
     });
     assert.equal(missingKeyRes.statusCode, 503);
     assert.match(JSON.parse(missingKeyRes.body).error, /Danh mục 125 món/);
@@ -492,7 +493,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
       fetchImpl: lowConfFetch,
       rateLimiter: createRateLimiter({ max: 100, windowMs: 60_000 }),
       semanticCache: cache,
-      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
+      env: { RECOGNIZER_PROVIDER: 'gemini', GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
     });
     assert.equal(res.statusCode, 200);
     assert.equal(cache.vectorEntries.size, 0, 'Low-confidence result must NOT enter semantic vector cache');
@@ -574,7 +575,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     assert.equal(originRes.status, 403);
 
     const rlServer = createAppServer({
-      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
+      env: { RECOGNIZER_PROVIDER: 'gemini', GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
       fetchImpl: mockFetch,
       rateLimiter: createRateLimiter({ max: 1, windowMs: 60_000 }),
     });

@@ -62,8 +62,46 @@ export const ALLOWED_MODELS = new Set([
 export const DEFAULT_EMBEDDING_MODEL = 'gemini-embedding-2';
 export const EMBEDDING_DIMENSIONS = 768;
 
+export const DEFAULT_RECOGNIZER_PROVIDER = 'local';
+export const ALLOWED_RECOGNIZER_PROVIDERS = new Set(['local', 'gemini', 'hybrid']);
+export const DEFAULT_LOCAL_AI_URL = 'http://127.0.0.1:8889';
+export const DEFAULT_LOCAL_AI_TIMEOUT_MS = 15000;
+export const DEFAULT_LOCAL_AI_HEALTH_TIMEOUT_MS = 1500;
+
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // 4 MB decoded image limit
 export const MAX_REQUEST_BODY_BYTES = 6 * 1024 * 1024; // Netlify 6 MB sync payload ceiling
+
+export function getRecognizerProvider(env = process.env) {
+  const candidate = String(env.RECOGNIZER_PROVIDER || '').trim().toLowerCase();
+  if (candidate && ALLOWED_RECOGNIZER_PROVIDERS.has(candidate)) {
+    return candidate;
+  }
+  return DEFAULT_RECOGNIZER_PROVIDER;
+}
+
+export function getLocalAiUrl(env = process.env) {
+  const raw = String(env.LOCAL_AI_URL || '').trim();
+  if (!raw) return DEFAULT_LOCAL_AI_URL;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href.replace(/\/+$/, '');
+    }
+  } catch {
+    // Fall back to default loopback endpoint
+  }
+  return DEFAULT_LOCAL_AI_URL;
+}
+
+export function getLocalAiTimeoutMs(env = process.env) {
+  const parsed = Number(env.LOCAL_AI_TIMEOUT_MS);
+  return Number.isFinite(parsed) && parsed >= 500 ? parsed : DEFAULT_LOCAL_AI_TIMEOUT_MS;
+}
+
+export function getLocalAiHealthTimeoutMs(env = process.env) {
+  const parsed = Number(env.LOCAL_AI_HEALTH_TIMEOUT_MS);
+  return Number.isFinite(parsed) && parsed >= 200 ? parsed : DEFAULT_LOCAL_AI_HEALTH_TIMEOUT_MS;
+}
 
 export function resolveServerModel(env = process.env) {
   const candidate = String(env.GEMINI_MODEL || '').trim();

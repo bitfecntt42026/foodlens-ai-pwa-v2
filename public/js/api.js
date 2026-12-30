@@ -171,13 +171,24 @@ export async function fetchHealth() {
     const res = await fetch('/api/health', { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
-    return { ...data, offline: false };
+    const hasGeminiKey = Boolean(data.hasGeminiKey ?? data.hasApiKey);
+    return {
+      provider: data.provider || 'local',
+      hasGeminiKey,
+      hasApiKey: hasGeminiKey,
+      localAi: data.localAi || { ready: false },
+      ...data,
+      offline: false,
+    };
   } catch {
     const catalog = await loadOfflineCatalog();
     return {
       ok: false,
       offline: true,
+      provider: 'local',
       hasApiKey: false,
+      hasGeminiKey: false,
+      localAi: { ready: false },
       model: 'offline',
       catalogCount: catalog.length,
     };

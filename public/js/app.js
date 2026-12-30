@@ -31,7 +31,16 @@ const SAMPLE_ASSETS = {
 };
 
 const state = {
-  health: { ok: false, offline: false, hasApiKey: false, model: '', catalogCount: 0 },
+  health: {
+    ok: false,
+    offline: false,
+    provider: 'local',
+    hasApiKey: false,
+    hasGeminiKey: false,
+    localAi: { ready: false },
+    model: '',
+    catalogCount: 0,
+  },
   activeTab: 'upload',
   currentImage: null, // { dataUrl, base64, mimeType, width, height, bytes, sampleSlug? }
   blurMetrics: null,
@@ -106,13 +115,26 @@ function showNotice(message, type = 'info') {
 
 function updateOnlineStatus() {
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  const provider = state.health.provider || 'local';
+  const localReady = Boolean(state.health.localAi?.ready);
+  const hasGemini = Boolean(state.health.hasGeminiKey ?? state.health.hasApiKey);
+
   els.offlineBanner.hidden = !isOffline;
   if (isOffline) {
     els.statusDot.className = 'status-dot warn';
     els.statusText.textContent = 'Ngoại tuyến · Danh mục sẵn sàng';
-  } else if (state.health.hasApiKey) {
+  } else if (provider === 'local' && localReady) {
+    els.statusDot.className = 'status-dot live';
+    els.statusText.textContent = 'Local AI sẵn sàng';
+  } else if (provider === 'hybrid' && (localReady || hasGemini)) {
+    els.statusDot.className = 'status-dot live';
+    els.statusText.textContent = localReady ? 'Local AI sẵn sàng' : 'AI Live sẵn sàng';
+  } else if (provider === 'gemini' && hasGemini) {
     els.statusDot.className = 'status-dot live';
     els.statusText.textContent = 'AI Live sẵn sàng';
+  } else if (provider !== 'gemini' && state.health.ok && !localReady) {
+    els.statusDot.className = 'status-dot warn';
+    els.statusText.textContent = 'Local AI đang khởi động...';
   } else {
     els.statusDot.className = 'status-dot ready';
     els.statusText.textContent = 'Chế độ Danh mục / Mẫu';
@@ -215,6 +237,14 @@ async function handleFileSelection(file) {
 
 async function selectDishBySlug(slug, { previewSrc = '' } = {}) {
   if (!slug || state.busy) return;
+  // Guard pure local mode against accidental grounding calls
+  const provider = state.health.provider || 'local';
+  const hasGemini = Boolean(state.health.hasGeminiKey ?? state.health.hasApiKey);
+  if (useGrounding && !(hasGemini && (provider === 'gemini' || provider === 'hybrid'))) {
+    showNotice('Tra cứu Google Search chỉ khả dụng khi bật Gemini/Hybrid có GEMINI_API_KEY. Đang chạy Local AI ngoại tuyến.', 'info');
+    return;
+  }
+
   state.busy = true;
   renderLoadingSkeleton(els.resultContainer, 'Đang tải thông tin món ăn...');
   showNotice('');
@@ -256,9 +286,16 @@ async function handleSampleClick(slug) {
   els.previewStage.hidden = false;
   els.blurWarning.hidden = true;
 
-  // In Demo/Offline mode OR when server has no GEMINI_API_KEY, load directly via fetchDishBySlug (0 errors online & offline!)
+  // In Demo/Offline mode OR when neither Local AI nor Gemini is ready, load directly via fetchDishBySlug (0 errors online & offline!)
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
-  if (isOffline || !state.health.hasApiKey) {
+  const provider = state.health.provider || 'local';
+  const localReady = Boolean(state.health.localAi?.ready);
+  const hasGemini = Boolean(state.health.hasGeminiKey ?? state.health.hasApiKey);
+  const aiReady =
+    localReady ||
+    (provider === 'gemini' && hasGemini) ||
+    (provider === 'hybrid' && hasGemini);
+  if (isOffline || !aiReady) {
     state.currentImage = { dataUrl: sample.src, sampleSlug: slug, width: 800, height: 600, bytes: 0 };
     await selectDishBySlug(slug, { previewSrc: sample.src });
     return;
@@ -281,6 +318,14 @@ async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
     await selectDishBySlug(state.currentImage.sampleSlug, {
       previewSrc: state.currentImage.dataUrl,
     });
+    return;
+  }
+
+  // Guard pure local mode against accidental grounding calls
+  const provider = state.health.provider || 'local';
+  const hasGemini = Boolean(state.health.hasGeminiKey ?? state.health.hasApiKey);
+  if (useGrounding && !(hasGemini && (provider === 'gemini' || provider === 'hybrid'))) {
+    showNotice('Tra cứu Google Search chỉ khả dụng khi bật Gemini/Hybrid có GEMINI_API_KEY. Đang chạy Local AI ngoại tuyến.', 'info');
     return;
   }
 
@@ -363,11 +408,15 @@ async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
 }
 
 function renderResultWithHandlers(opts) {
+  const provider = state.health.provider || 'local';
+  const hasGemini = Boolean(state.health.hasGeminiKey ?? state.health.hasApiKey);
+  const canUseGrounding = hasGemini && (provider === 'gemini' || provider === 'hybrid');
+
   renderAnalysisResult(els.resultContainer, {
     ...opts,
     onSelectSlug: (slug) => selectDishBySlug(slug),
     onReanalyzeWithHint: (hint) => runAnalysis({ useGrounding: false, userHint: hint }),
-    onGroundingSearch: () => runAnalysis({ useGrounding: true }),
+    onGroundingSearch: canUseGrounding ? () => runAnalysis({ useGrounding: true }) : undefined,
     onResetInput: () => {
       clearPreview();
       renderEmptyState(els.resultContainer);

@@ -1,41 +1,47 @@
 # BAOCAO.md — Kiểm chứng độc lập FoodLens AI v2 (Trước / Sau)
 
 - **Người kiểm chứng**: `@verifier` (Bước 3 — Review độc lập, Benchmark & Gác cổng cuối)
-- **Nhánh / commit kiểm chứng mới nhất**: `swarm/verifier` (merge `feat/foodlens-v2` gồm Fix Round 1/3 `140dc4c` của `@ai` trên nền `6f405fe` / baseline `082ccfb`)
+- **Nhánh / commit cuối đã review & test**: `swarm/verifier` đã merge `feat/foodlens-v2` gồm đủ `@bug` (`073baa8`), `@muot` (`21f4573`), `@ai` (`de8ac2b` + Fix Round 1/3 `140dc4c` + Fix Round 2/3 `e35c91c`) trên nền baseline `082ccfb`
 - **Ngày đo**: `2026-12-30`
 - **Model**: `gemini-3.5-flash-lite` (allowlist phía server), `concurrency=1`
 - **Bộ test cố định**: 166 ảnh / 61 món (46 VN + 15 quốc tế), license 100% hợp lệ (`eval/dataset/LICENSE_MANIFEST.json`)
-- **Baseline so sánh**: [BASELINE.md](BASELINE.md) + `eval/baseline-results.json` (đo ở `concurrency=3`, 140/166 HTTP 200, 26 lỗi HTTP 429)
+- **Baseline so sánh**: [BASELINE.md](BASELINE.md) + `eval/baseline-results.json` (`concurrency=3`, 140/166 HTTP 200, 26 lỗi HTTP 429)
 
 ---
 
 ## 1. Tóm tắt điều hành
 
-**Kết luận (sau Attempt 1/3 — `140dc4c`): `CHANGES_REQUESTED` — Tiêu chí 1 & 2 ĐẠT, Tiêu chí 3a (Top-1) CHƯA ĐẠT.**
+**Kết luận cuối phiên: `CHƯA ĐẠT` Tiêu chí 3a (bị chặn đo live bởi `HTTP 429` hết hạn mức ngày của Gemini API key) — 6/7 hạng mục tiêu chí đã ĐẠT.**
 
-So với Run 2 (`6f405fe`), bản vá `140dc4c` đã kéo **tốc độ vượt chuẩn ≥ 30% ở cả hai chỉ số**: `meanLatencyMs` giảm xuống **4.351,2 ms (−35,9%)** và `p50LatencyMs` xuống **3.804 ms (−40,1%)**, đồng thời đẩy **Top-3 lên 88,6% (117/132)** và **Top-5 lên 89,4% (118/132)**. Tất cả **72/72** unit/integration test pass, 0 lỗi Critical/High, 0/166 rò rỉ dữ liệu.
+- **Đã ĐẠT hoàn toàn**:
+  - **Tiêu chí 1 (Lỗi & Test)**: **0** lỗi Critical/High còn lại trong `BUGS.md`; `npm test` đạt **75/75 pass** (20 suites, 0 fail, 0 skip); Zero-Leakage **0/166**.
+  - **Tiêu chí 2 (Tốc độ ≥ 30%)**: ở lượt đo live mới nhất (Run 3 trên `140dc4c`), **`p50LatencyMs = 3.804 ms` (−40,1%)** và **`meanLatencyMs = 4.351,2 ms` (−35,9%)** đều vượt ngưỡng ≥ 30%; `appOpen` qua `gzip` đạt **1,08 ms / 30.050 B (−70,4% byte)**.
+  - **Tiêu chí 3b & 3c (Top-3 & độ phủ món)**: **Top-3 = 88,6% (117/132)** (khớp 112 ảnh: **89,3%**), **Top-5 = 89,4% (118/132)**, **`uniqueDishesCorrect = 54/61`** (Run 2: `55/61`).
+- **CHƯA ĐẠT / Bị chặn đo live — Tiêu chí 3a (`Top-1 > 77,7%`)**:
+  - Số đo live thật gần nhất: Run 2 (`6f405fe`) đạt **75,0% (99/132)** (khớp 112: **74,1%**); Run 3 (`140dc4c`) đạt **72,0% (95/132)** (khớp 112: **71,4%**) — đều vượt baseline Raw (`65,9%`) nhưng **chưa vượt baseline HTTP-200-only (`77,7%`)**.
+  - 3 bản sửa nguyên nhân gốc rễ (`e35c91c`: chống substring hijack `matchDish`, chống nhiễm độc `SemanticCache`, và nới ngưỡng Visual RAG Top-1 rescue có bảo vệ ca tự tin ≥ 0,88) đã được merge vào `feat/foodlens-v2`, review đạt và pass **75/75** unit test, **nhưng CHƯA được xác nhận bằng lượt đo live mới** do khóa `GEMINI_API_KEY` trong `.env` đã cạn hạn mức ngày (`HTTP 429: "You exceeded your current quota"`).
 
-Tuy nhiên:
-1. **Top-1 giảm xuống 72,0% (95/132)** trên 132/132 ảnh món ăn trả HTTP 200 (0 lỗi trên toàn bộ tập món ăn) — **thấp hơn 5,7 điểm % so với baseline HTTP-200-only (77,7%)** và thấp hơn Run 2 (75,0%). Trên đúng 112 ảnh khớp với baseline HTTP-200-only, Top-1 đạt **71,4% (80/112)** so với **77,7% (87/112)**, trong khi Top-3 trên đúng 112 ảnh đó đạt **89,3% (100/112)**.
-2. **23 ảnh cuối (`#144–166`: 1 non-food, 8 blur, 8 dark, 6 multi-dish) gặp `HTTP_429`** do chạm hạn mức RPD trong ngày của khóa Gemini API sau 3 lượt benchmark liên tiếp (Run 1 + Run 2 + 143 ảnh đầu của Run 3). Vì vậy nhóm blur/dark/multi chưa được đo lại ở Run 3 (lượt Run 2 sạch 166/166 vẫn giữ đầy đủ số liệu cho các nhóm này).
+### Bảng kiểm tiêu chí hoàn thành (trạng thái cuối)
 
-### Bảng kiểm tiêu chí hoàn thành (Attempt 1/3 — `140dc4c`)
+| # | Tiêu chí | Ngưỡng | Số đo thật gần nhất | Kết quả |
+|---|----------|--------|----------------------|---------|
+| 1a | Lỗi Critical/High còn lại trong `BUGS.md` | 0 | **0** (6/6 High + 5/5 Medium + 2 cross-team đã sửa) | **ĐẠT** |
+| 1b | `npm test` (trên `e35c91c`) | 100% pass | **75/75 pass** (20 suites, 0 fail, 0 skip) | **ĐẠT** |
+| 1c | Zero-Leakage (`visual-rag-index.json` vs `eval/dataset/`) | 0/166 | **0/166** (commonsFile, normalized, sourceUrl File:, sha256) | **ĐẠT** |
+| 2a | `p50LatencyMs` nhanh hơn ≥ 30% | ≤ 4.446 ms | **3.804 ms (−40,1%)*** (Run 3) | **ĐẠT** |
+| 2b | `meanLatencyMs` nhanh hơn ≥ 30% | ≤ 4.750 ms | **4.351,2 ms (−35,9%)*** (Run 3) | **ĐẠT** |
+| 3a | Top-1 > cả Raw (`65,9%`) **và** HTTP-200-only (`77,7%`) | > 77,7% | Run 2: **75,0%** (khớp 112: `74,1%`); Run 3: **72,0%** (khớp 112: `71,4%`); `e35c91c` **chưa đo live do hết quota ngày HTTP 429** | **CHƯA ĐẠT** *(chặn đo live)* |
+| 3b | Top-3 ≥ 85% và > cả hai baseline | ≥ 85% | **88,6% (117/132)**; khớp 112: **89,3%** (Run 3) | **ĐẠT** |
+| 3c | `uniqueDishesCorrect` > 50/61 | > 50 | **54/61** (Run 3) / **55/61** (Run 2) | **ĐẠT** |
 
-| # | Tiêu chí | Ngưỡng | Run 2 (`6f405fe`) | **Run 3 (`140dc4c`)** | Kết quả |
-|---|----------|--------|-------------------|-----------------------|---------|
-| 1a | Lỗi Critical/High còn lại trong `BUGS.md` | 0 | **0** | **0** | **ĐẠT** |
-| 1b | `npm test` | 100% pass | 70/70 pass | **72/72 pass** (20 suites, 0 fail) | **ĐẠT** |
-| 2a | `p50LatencyMs` nhanh hơn ≥ 30% | ≤ 4.446 ms | 3.854 ms (−39,3%) | **3.804 ms (−40,1%)*** | **ĐẠT** |
-| 2b | `meanLatencyMs` nhanh hơn ≥ 30% | ≤ 4.750 ms | 5.152,6 ms (−24,1%) | **4.351,2 ms (−35,9%)*** | **ĐẠT** |
-| 3a | Top-1 > cả Raw (65,9%) **và** HTTP-200-only (77,7%) | > 77,7% | 75,0% (99/132); khớp 112: 74,1% | **72,0% (95/132)**; khớp 112: **71,4% (80/112)** | **CHƯA ĐẠT** |
-| 3b | Top-3 ≥ 85% và > cả hai baseline | ≥ 85% | 87,1% (115/132) | **88,6% (117/132)**; khớp 112: **89,3% (100/112)** | **ĐẠT** |
-| 3c | `uniqueDishesCorrect` > 50/61 | > 50 | **55/61** | **54/61** | **ĐẠT** |
-
-\* Đo trên 143 ảnh HTTP 200 của Run 3 (toàn bộ 132 ảnh món ăn + 11 ảnh phi đồ ăn; 23 ảnh cuối gặp HTTP 429 do hết RPD ngày).
+\* Run 3 đo trên 143 ảnh HTTP 200 (toàn bộ 132/132 ảnh món ăn + 11/12 ảnh phi đồ ăn; 23 ảnh cuối `#144–166` gặp `HTTP 429` khi chạm RPD ngày).
 
 ---
 
 ## 2. Bảng so sánh Trước / Sau (Baseline vs Run 2 vs Run 3)
+
+> [!IMPORTANT]
+> Không có số đo bị suy diễn hay ước lượng cho `e35c91c`. Mọi con số live trong bảng dưới đều đo trực tiếp trên commit ghi rõ ở tiêu đề cột.
 
 | Chỉ số | Baseline — Raw 166 (`082ccfb`) | Baseline — HTTP 200 (`140`) | Run 2 — `6f405fe` (166/166 OK) | **Run 3 — `140dc4c` (143/166 OK; 132/132 food OK)** |
 |--------|--------------------------------|-----------------------------|-------------------------------|----------------------------------------------------|
@@ -62,26 +68,11 @@ Tuy nhiên:
 | Chi phí / 1.000 lượt | $0,2754 | $0,2754 | $0,2710 | **$0,2376** (143 ảnh 200) |
 | Lỗi HTTP | 26 × 429 | — | **0** | 23 × 429 (từ ảnh `#144–166`, hết RPD ngày) |
 
-### Ghi chú trung thực về các lượt chạy
-- **Run 1 (`07:12–08:12Z`, `6f405fe`)**: bị 62/166 `HTTP_429` (ảnh 1–63) do quota free-tier trước lúc reset; không dùng để chấm tiêu chí.
-- **Run 2 (`12:32–12:47Z`, `6f405fe`)**: sạch 100% (166/166 HTTP 200, 888,3s).
-- **Run 3 (`12:52–13:20Z`, `140dc4c`)**: 143 ảnh đầu (gồm đủ **132/132 ảnh món ăn** + 11 ảnh non-food) sạch 100% HTTP 200; từ ảnh `#144` trở đi dính `HTTP_429` do hết RPD ngày của API key.
-
-### Phân tích nguyên nhân gốc rễ vì sao Top-3 đạt 88,6% nhưng Top-1 chỉ đạt 72,0% (Attempt 1/3)
-
-Ở Run 3, có tới **22 ảnh món ăn rơi vào `TOP3` thay vì `TOP1`** (tức hệ thống ĐÃ tìm ra món đúng trong Top-3 nhưng lại xếp món sai lên Top-1), kèm **14 ảnh MISS**. Đối chiếu trực tiếp code `082ccfb` vs `140dc4c` và từng ảnh cho thấy 4 nguyên nhân rõ ràng:
-
-1. **Bỏ cả `catalogSlugs` lẫn `visualRagCandidates` khỏi prompt mà không bù lại ở bước rerank Top-1** (`server/core/prompt.mjs`, `server/core/analyzer.mjs:324-332`):
-   - Baseline (`082ccfb`) truyền cả danh sách `catalogSlugs` và top `visualRagCandidates` vào `buildSystemPrompt`, đạt **77,7% Top-1**.
-   - Bản mới chạy `embedImage` song song (rất tốt cho tốc độ — giúp P50/Mean đạt chuẩn ≥ 30%), nhưng ở bước post-generation `fuseMultimodalCandidates()`, quy tắc nâng Visual RAG lên Top-1 bị khóa quá chặt (`similarity >= 0.88 && confidenceScore < 0.65 && inGeminiTop`). Thực tế Gemini thường trả `confidenceScore = 0.75–0.90` ngay cả khi đoán nhầm, nên Visual RAG gần như chỉ đẩy món đúng vào vị trí #2/#3 (**Top-3 vọt lên 88,6%**) mà không cứu được **Top-1**.
-2. **Lỗi substring hijack trong `matchDish()`** (`server/core/catalog.mjs:255-260`):
-   - Kiểm chứng trực tiếp bằng Node: `matchDish("Bánh mì kẹp thịt bò")` trả về **`banh-mi`** thay vì `beef-burger` (vì alias 2 từ `"banh mi"` khớp substring). Tương tự, các món kèm bánh mì (`vn-bo-kho-2/3` → `banh-mi`, `intl-beef-burger-1` → `banh-mi`) bị kéo về `banh-mi` dù món đúng nằm trong Top-3.
-3. **`SemanticCache` lan truyền dự đoán sai sang ảnh cùng nhóm (`threshold = 0.96`)** (`server/core/analyzer.mjs:563-570, 769-774`):
-   - Bằng chứng độ trễ: `vn-banh-xeo-1` (`TOP3: banh-khot`, 4.724 ms) → `vn-banh-xeo-2` (`TOP3: banh-khot`, 1.705 ms) → `vn-banh-xeo-3` (`TOP3: banh-khot`, 1.115 ms); `vn-bo-kho-2` (`TOP3: banh-mi`, 4.506 ms) → `vn-bo-kho-3` (`TOP3: banh-mi`, 1.038 ms). Khi một ảnh bị đoán nhầm rồi lưu vào `SemanticCache`, ảnh khác cùng nhóm đạt cosine ≥ 0,96 sẽ tái sử dụng kết quả sai trong ~1 giây và hủy luôn lời gọi `generateContent`.
-4. **Hiệu quả của `140dc4c` trên từng ca cụ thể**:
-   - Alias `"Nem lụi"` **hoạt động đúng**: `vn-nem-nuong-nha-trang-2` chuyển từ `MISS(nem lụi)` → **`TOP1`**.
-   - `vn-bun-bo-hue-1` và `intl-pad-thai-1` chuyển từ `TOP3` → **`TOP1`**.
-   - Nhưng `banh-xeo-1/2/3` vẫn 3/3 bị `TOP3 (banh-khot)`, và thêm một số ca dao động sang `TOP3` (`bo-kho-2/3 → banh-mi`, `beef-burger-1 → banh-mi`, `bo-luc-lac-1 → xoi-xeo`, `bot-chien-1 → banh-bot-loc`, `tonkatsu-1 → bot-chien`, `banh-bot-loc-2 → banh-it-tran`, `nem-chua-1 → banh-chung`).
+### Ghi chú trung thực về 3 lượt đo live & trạng thái quota
+- **Run 1 (`07:12–08:12Z`, `6f405fe`)**: bị 62/166 `HTTP_429` (ảnh 1–63) trước lúc reset quota; không dùng để chấm tiêu chí.
+- **Run 2 (`12:32–12:47Z`, `6f405fe`)**: sạch 100% (166/166 HTTP 200, 888,3 s).
+- **Run 3 (`12:52–13:20Z`, `140dc4c`)**: 143 ảnh đầu (đủ **132/132 ảnh món ăn** + 11 ảnh non-food) sạch 100% HTTP 200; ảnh `#144–166` gặp `HTTP 429` do hết hạn mức RPD ngày.
+- **Sau khi merge `e35c91c` (`13:24Z`)**: kiểm tra đầu dò 4 token của `@coordinator` xác nhận khóa API trong `.env` vẫn trả `HTTP 429 ("You exceeded your current quota")`. Cần chờ reset RPD ngày (hoặc đổi khóa API khác) rồi chạy lại `node eval/run-eval.mjs --live --concurrency=1` để xác nhận Top-1 và 23 ảnh hard-case trên `e35c91c`.
 
 ---
 
@@ -96,31 +87,34 @@ Tuy nhiên:
 | Tên `File:` trích từ `sourceUrl` | **0 / 166** |
 | `sha256` | **0 / 166** (166/166 ảnh eval có sha256) |
 
-Test tự động trong `tests/embeddings.test.mjs` cũng pass. Baseline cũ có 7/132 ảnh trùng; hiện là **0**.
+Test bất biến trong `tests/embeddings.test.mjs` pass. Baseline cũ có 7/132 ảnh trùng; hiện là **0**.
 
 ---
 
 ## 4. Tổng hợp sửa lỗi, tối ưu & nâng cấp AI
 
-### `@bug` — [BUGS.md](BUGS.md)
+### `@bug` — [BUGS.md](BUGS.md) (`073baa8`)
 - **6/6 lỗi High FIXED**: rò rỉ bộ nhớ rate-limiter (LRU cap 2.000 mục), che secret (`Bearer`, `x-goog-api-key`, `?key=`), feedback validation + prototype-pollution + disk write `try/catch`, camera double-start race, camera `NotReadableError` + rò stream khi `play()` lỗi, history `QuotaExceededError` progressive eviction.
-- **5/5 lỗi Medium FIXED** + 2 ghi chú liên nhóm (`BUG-SRV-1` ở `dev-server.mjs:221-227` và `BUG-APP-1` ở `app.js:635-641`) đã được xác minh là sửa xong trong code.
+- **5/5 lỗi Medium FIXED** + 2 ghi chú liên nhóm (`BUG-SRV-1` ở `dev-server.mjs:221-227` và `BUG-APP-1` ở `app.js:635-641`) đều đã xác minh được sửa trong code.
 - Thêm `tests/bug-regressions.test.mjs` (10 test).
 
-### `@muot` — [PERF_UX.md](PERF_UX.md)
-- `dev-server.mjs`: gzip + weak `ETag` + `304 Not Modified` + mtime static buffer cache + `keepAliveTimeout` → giảm **70,4%** wire bytes (đo độc lập: 30.050 B vs 101.390 B baseline, `appOpenMs` 1,08 ms).
+### `@muot` — [PERF_UX.md](PERF_UX.md) (`21f4573`)
+- `dev-server.mjs`: gzip + weak `ETag` + `304 Not Modified` + mtime static buffer cache + `keepAliveTimeout` → giảm **70,4%** wire bytes (đo độc lập: `30.050 B` vs `101.390 B` baseline, `appOpenMs` `1,08 ms`).
 - Nén ảnh client từ 1024 px xuống **896 px**, tự nâng sáng ảnh tối bằng LUT gamma, client LRU cache 20 mục + in-flight dedupe + timeout 25 s, nút "Thử lại" đếm ngược 429, nút "Sửa kết quả", skeleton 3 bước.
 
-### `@ai` (`de8ac2b` + Fix Round 1/3 `140dc4c`)
-- Catalog mở rộng **100 → 125 món**; Visual RAG **75 → 127 ảnh / 45 món** (0/166 trùng eval).
-- Gọi `embedImage` song song với `generateContent` (timeout 2 s), compact schema + `maxOutputTokens: 768`, server tự điền recipe/allergen, giới hạn retry budget `< 22 s` và guard JSON-repair retry → **đạt mốc giảm ≥ 30% ở cả P50 (−40,1%) lẫn Mean (−35,9%)**.
-- Đã xử lý sạch các điểm review từ lượt 1: xóa `FALLBACK_DOTENV` + parser `.env` trùng trong `scripts/build-visual-rag.mjs`, xóa biến chết `tMap` và chuỗi `"50 món"` cũ trong `server/core/analyzer.mjs`, thêm 2 test hồi quy (`npm test` lên **72/72 pass**).
+### `@ai` (`de8ac2b` → Fix Round 1/3 `140dc4c` → Fix Round 2/3 `e35c91c`)
+- **Nền tảng (`de8ac2b`)**: catalog **100 → 125 món**; Visual RAG **75 → 127 ảnh / 45 món** (0/166 trùng eval); chạy `embedImage` song song `generateContent` + compact schema.
+- **Fix Round 1/3 (`140dc4c`)**: giới hạn retry budget `< 22 s`, `maxOutputTokens: 768`, guard JSON-repair retry, alias `"Nem lụi"`, cue `banh-xeo`/`banh-khot` & ảnh mờ, dọn `FALLBACK_DOTENV` / `tMap` / `"50 món"` → đưa cả **P50 (−40,1%)** và **Mean (−35,9%)** vượt mốc ≥ 30%.
+- **Fix Round 2/3 (`e35c91c`, đã merge + review + pass 75/75 unit test, chờ đo live)**:
+  1. **Chống substring hijack `matchDish()` (`server/core/catalog.mjs`)**: thêm alias cho `beef-burger` (`bánh mì kẹp thịt bò`, `bánh mì burger`, `burger thịt bò`) và `bo-kho` (`bò kho bánh mì`, `bánh mì chấm bò kho`), ưu tiên điểm khớp cho alias nhiều từ/cụ thể hơn thay vì bị `"banh mi"` cướp kết quả.
+  2. **Chống nhiễm độc `SemanticCache` (`server/core/analyzer.mjs`)**: nâng ngưỡng `defaultSemanticCache` lên `0.985` (không đụng mặc định constructor để giữ nguyên `tests/embeddings.test.mjs`) và chỉ ghi vector cache khi `confidenceScore >= 0.85 && !needsDisambiguation && !isUncertain`.
+  3. **Hiệu chỉnh Visual RAG Top-1 rescue + cue gọn (`server/core/analyzer.mjs`, `server/core/prompt.mjs`)**: cho phép nâng Top-1 khi Visual RAG đồng thuận đa góc (`similarity >= 0.82`, `matchedAngles >= 2`, `vMargin >= 0.03`, `lead >= 0.05`, `confidence < 0.85`) hoặc khớp đơn góc rất cao (`>= 0.86`, `vMargin >= 0.04`, `lead >= 0.06`), bảo vệ tuyệt đối dự đoán chính tự tin `>= 0.88`; thêm 1 dòng phân biệt `bò kho ăn kèm bánh mì chấm` / `burger bò` / `bánh mì`.
 
 ---
 
 ## 5. Kết quả Review 5 trục (`code-review-and-quality`) & `ponytail-review`
 
-**Phạm vi**: `082ccfb..HEAD` (gồm cả `140dc4c`). Kiểm tra toàn bộ biên bảo mật & hồi quy test:
+**Phạm vi**: `082ccfb..HEAD` (gồm cả `e35c91c`).
 
 ### Kiểm tra biên bảo mật & test — ĐẠT toàn bộ
 | Hạng mục | Bằng chứng |
@@ -134,56 +128,29 @@ Test tự động trong `tests/embeddings.test.mjs` cũng pass. Baseline cũ có
 | Che secret | `redactSecrets` (AIza / AQ. / Bearer / x-goog-api-key / `?key=`); test pass |
 | 0 `.innerHTML`, `.env` untracked, 0 key thật | `grep` sạch; test bất biến pass |
 | Service Worker bypass `/api/*` | `sw.js` giữ nguyên bypass, nâng `CACHE_NAME` lên `v2-5` |
-| Không xóa/làm yếu test | 48 → **72** test (`72/72 pass`, 20 suites, 0 skip); 0 diff trên `eval/**` |
+| Không xóa/làm yếu test | 48 → **75** test (`75/75 pass`, 20 suites, 0 skip); `tests/embeddings.test.mjs` không bị nới; **0 diff** trên `eval/**` |
 
-### Tình trạng các phát hiện Review & Ponytail
+### Review nhanh `e35c91c` & Ponytail Summary
 
-What this change does: Sửa toàn bộ lỗi bảo mật/bộ nhớ/camera/storage, thêm gzip/ETag và UX mượt phía client, nâng cấp AI (125 món, Visual RAG 0-leakage, chạy embed song song, cắt đuôi retry budget).
+What this change does: Sửa 3 nguyên nhân gốc gây tụt Top-1 được phát hiện ở Run 3 (`matchDish` substring hijack, `SemanticCache` lan truyền lỗi sai, và ngưỡng Visual RAG Top-1 quá chặt) kèm 3 test hồi quy mới trong 5 file (`+128/−13` dòng).
 
-**Đã đóng sau `140dc4c`:**
-- ~~Finding 1 (client/server timeout mismatch)~~ → **ĐÃ SỬA** (`maxRetryBudgetMs = min(timeoutMs, 22000)`, `remainingTimeoutMs()` truyền vào mọi `callGeminiOnce`).
-- ~~Finding 4 (`FALLBACK_DOTENV` & parser `.env` trùng trong `build-visual-rag.mjs`)~~ → **ĐÃ SỬA**.
-- ~~Finding 5 (JSON-repair retry không giới hạn ngân sách)~~ → **ĐÃ SỬA** + có unit test.
-- ~~Finding 8 phần `analyzer.mjs` (biến chết `tMap` & chuỗi `"50 món"`)~~ → **ĐÃ SỬA**.
+- **Must fix (code)**: **không còn** lỗi bảo mật, mất dữ liệu hay lỗi logic rõ ràng trong diff `e35c91c`. Cả 3 điểm `Must fix` từ lượt review trước đã được xử lý sạch, đúng nguyên nhân gốc và có test hồi quy tương ứng (`matchDish` beef-burger/bo-kho/banh-mi, low-confidence cache write guard, multi-angle Visual RAG rescue + `>= 0.88` protection).
+- **Nice to have / FYI (không chặn merge)**:
+  1. **(Có từ trước)** `dev-server.mjs:261-264, 291-294` tin hop đầu của `X-Forwarded-For` cho rate limit local (Netlify dùng `x-nf-client-connection-ip` nên an toàn).
+  2. `public/js/camera.js:77-102` lặp khối ánh xạ lỗi `NotAllowedError`/`NotFoundError`/`NotReadableError` (~10 dòng có thể gộp helper).
+  3. `public/js/api.js:214` trả `latencyMs: 1` giả khi client cache hit.
+  4. `analyzer.mjs:317-340` có nhiều ngưỡng số học (`0.88 / 0.85 / 0.82 / 0.86 / 0.78`) — nên kiểm chứng độ nhạy bằng lượt chạy live 166/166 ngay khi có quota.
 
-**Must fix (chặn tiêu chí 3a — Top-1):**
-
-1. **Substring hijack trong `matchDish()` kéo sai Top-1** (`server/core/catalog.mjs:255-260`)
-   - **What this is:** Khớp cụm từ con cho alias ≥ 2 từ.
-   - **Problem:** `"Bánh mì kẹp thịt bò"` khớp `"banh mi"` nên trả `banh-mi` thay vì `beef-burger`; tương tự các món có từ `"bánh mì"` trong mô tả (`bo-kho-2/3` → `banh-mi`).
-   - **Fix:** Thêm alias `"bánh mì kẹp thịt bò"`, `"bánh mì burger"` cho `beef-burger`, ưu tiên khớp alias dài/cụ thể hơn và thêm test đơn vị chống hijack giữa `beef-burger` / `bo-kho` với `banh-mi`.
-   - **If we skip it:** Mất Top-1 ổn định trên các món dễ đụng từ khóa `"bánh mì"`.
-
-2. **Chưa truyền neo danh mục chuẩn + ngưỡng Visual RAG Top-1 quá chặt khiến 22 món rơi vào TOP3** (`server/core/prompt.mjs`, `server/core/analyzer.mjs:316-366`)
-   - **What this is:** Bỏ `catalogSlugs` khỏi prompt và chỉ cho Visual RAG nâng Top-1 khi `confidenceScore < 0.65 && similarity >= 0.88`.
-   - **Problem:** Top-3 lên 88,6% nhưng Top-1 tụt xuống 72,0% (thấp hơn baseline 77,7%). Đặc biệt 3/3 ảnh `banh-xeo` vẫn bị đoán `banh-khot`.
-   - **Fix:** Đưa lại danh sách tên/slug món Việt phổ biến ngắn gọn vào prompt (giữ chế độ mở cho món ngoài danh mục, giống cách baseline đã giữ Top-1 77,7% mà vẫn rất ít token), kiểm tra lại dữ liệu Visual RAG của `banh-xeo`/`banh-khot`, và hiệu chỉnh ngưỡng `fuseMultimodalCandidates` để khi Visual RAG khớp mạnh nhiều góc và đồng thuận với `topCandidates` thì nâng được Top-1.
-   - **If we skip it:** Tiêu chí 3a tiếp tục CHƯA ĐẠT.
-
-3. **`SemanticCache` ở ngưỡng `0.96` lan truyền kết quả đoán sai sang ảnh cùng nhóm** (`server/core/embeddings.mjs:38`, `server/core/analyzer.mjs:769-774`)
-   - **What this is:** Cache ngữ nghĩa dùng vector 768d trả lại kết quả cũ khi cosine ≥ 0,96.
-   - **Problem:** Một dự đoán sai (`vn-banh-xeo-1` → `banh-khot`, `vn-bo-kho-2` → `banh-mi`) bị cache và tự động trả sai cho ảnh kế tiếp (`vn-banh-xeo-2/3`, `vn-bo-kho-3`) trong ~1 s.
-   - **Fix:** Chỉ ghi `SemanticCache` khi `confidenceScore >= 0.85 && !needsDisambiguation`, và nâng ngưỡng vector cache lên `0.985` (hoặc `0.99`) để tránh khớp nhầm ảnh món khác góc/món gần giống.
-   - **If we skip it:** Lỗi Top-1 bị nhân đôi/nhân ba trong cùng phiên sử dụng và trong eval.
-
-**Nice to have / FYI (không chặn merge):**
-4. **(Lỗi có từ trước)** `dev-server.mjs:261-264, 291-294` tin hop đầu của `X-Forwarded-For` cho rate limit local (Netlify dùng `x-nf-client-connection-ip` nên an toàn).
-5. `public/js/camera.js:77-102` lặp khối ánh xạ lỗi `NotAllowedError`/`NotFoundError`/`NotReadableError` giữa `try` và fallback (~10 dòng có thể gộp helper).
-6. `public/js/api.js:214` trả `latencyMs: 1` giả khi client cache hit.
-
-**Verdict (ponytail-review): fix 1, 2, 3 trước.**
-**Lean:** ~10 dòng có thể rút gọn (`camera.js`).
-**Not checked:** E2E trình duyệt thật (1440 px / 390 px), deploy Netlify thật, và 23 ảnh cuối Run 3 (`#144–166`) do chạm hạn mức RPD ngày của Gemini API.
+**Verdict (ponytail-review — code):** Code sạch, đủ test hồi quy (`75/75`). **Chưa thể kết luận `APPROVED` cho mục tiêu sản phẩm** vì `e35c91c` chưa được kiểm chứng live do hết quota RPD ngày.
+**Not checked:** Live eval 166/166 trên `e35c91c` (chặn bởi `HTTP 429` quota ngày); E2E trình duyệt thật (1440 px / 390 px); deploy Netlify thật.
 
 ---
 
-## 6. Phán quyết
+## 6. Bước tiếp theo cần Chủ Đầu Tư / Điều phối quyết định
 
-**`CHANGES_REQUESTED`**
-
-| Tiêu chí chưa đạt | Số đo thật (Run 3 — `140dc4c`) | Worker phụ trách | Hành động đề xuất (Attempt 2/3) |
-|-------------------|--------------------------------|------------------|----------------------------------|
-| **3a — Top-1 > baseline HTTP-200-only (`77,7%`)** | **72,0% (95/132)**; khớp 112 ảnh: **71,4% (80/112)** | `@ai` | Sửa Finding 1 (chống substring hijack `matchDish`), Finding 2 (khôi phục neo danh mục chuẩn ngắn gọn trong prompt + hiệu chỉnh Visual RAG Top-1 promotion & kiểm tra `banh-xeo`/`banh-khot`), Finding 3 (siết `SemanticCache` chỉ cache ca tự tin cao & ngưỡng ≥ 0,985). |
-| *Ghi chú hạ tầng eval* | 23 ảnh cuối (`#144–166`) gặp `HTTP_429` do hết RPD ngày | `@coordinator` | Cần reset hạn mức RPD ngày (hoặc đổi API key) trước khi chạy lượt kiểm chứng toàn phần 166/166 của Attempt 2/3 để xác nhận lại đủ cả `blur`/`dark`/`multi` và `schema 100%`. |
-
-**Các tiêu chí ĐÃ ĐẠT ở Run 3 (`140dc4c`)**: 0 lỗi Critical/High, **72/72** test pass, **P50 −40,1%** (3.804 ms), **Mean −35,9%** (4.351,2 ms), **Top-3 88,6%** (117/132), **Top-5 89,4%**, **`uniqueDishesCorrect` 54/61**, **Zero-Leakage 0/166**, **Schema 100%** trên HTTP 200, **Non-Food 100%** trên HTTP 200, **App Open gzip 1,08 ms (−70,4% bytes)**.
+1. **Xác nhận live cho Tiêu chí 3a (`Top-1 > 77,7%`) & 23 ảnh hard-case (`blur`/`dark`/`multi`) trên `e35c91c`**:
+   - Chờ hạn mức RPD ngày của khóa `GEMINI_API_KEY` hiện tại được reset (hoặc cung cấp khóa API mới có quota) rồi chạy đúng 1 lệnh:
+     ```bash
+     DOTENV_PATH="/home/vincent/Bản tải về/foodlens-ai-pwa-v2/.env" node eval/run-eval.mjs --live --concurrency=1
+     ```
+   - Nếu lượt chạy sạch 166/166 xác nhận `Top-1 > 77,7%` (đồng thời giữ vững `P50 <= 4.446 ms`, `Mean <= 4.750 ms`, `Top-3 >= 85%`, `uniqueDishesCorrect > 50/61`), toàn bộ 100% tiêu chí hoàn thành sẽ chuyển sang **ĐẠT**.

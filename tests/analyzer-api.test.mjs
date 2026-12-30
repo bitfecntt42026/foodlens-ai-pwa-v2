@@ -331,7 +331,13 @@ describe('FoodLens AI v2 HTTP API integration', () => {
         };
       }
 
-      const raw = JSON.stringify(makeGeminiResponse(makeBaseDishPayload({ dishName: 'Bánh Bao Nhân Thịt' })));
+      const raw = JSON.stringify(makeGeminiResponse(makeBaseDishPayload({
+        dishName: 'Bánh Bao Nhân Thịt',
+        topCandidates: [
+          { dishName: 'Bánh Bao', score: 0.94, cue: 'Bánh hấp trắng' },
+          { dishName: 'Há Cảo', score: 0.18, cue: 'Vỏ bột trong' },
+        ],
+      })));
       return {
         ok: true,
         status: 200,
@@ -454,6 +460,92 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     });
     assert.equal(missingKeyRes.statusCode, 503);
     assert.match(JSON.parse(missingKeyRes.body).error, /Danh mục 125 món/);
+  });
+
+  it('does not poison SemanticCache with low-confidence or needsDisambiguation results', async () => {
+    const cache = new SemanticCache({ threshold: 0.985 });
+    const vec = Array.from({ length: 768 }, (_, i) => (i === 0 ? 1 : 0));
+    const lowConfFetch = async (url) => {
+      if (String(url).includes(':embedContent')) {
+        return { ok: true, status: 200, async json() { return { embedding: { values: vec } }; } };
+      }
+      return {
+        ok: true,
+        status: 200,
+        async text() {
+          return JSON.stringify(makeGeminiResponse(makeBaseDishPayload({
+            dishName: 'Bánh Khọt',
+            confidenceScore: 0.62,
+            topCandidates: [
+              { dishName: 'Bánh Khọt', score: 0.62, cue: 'Chén tròn nhỏ' },
+              { dishName: 'Bánh Xèo', score: 0.45, cue: 'Bánh lớn gấp đôi' },
+            ],
+          })));
+        },
+      };
+    };
+
+    const res = await analyzeRequest({
+      body: { base64: makeValidJpegBase64(0x75) },
+      headers: { origin: 'http://localhost:8888' },
+      clientIp: '127.0.0.1',
+      fetchImpl: lowConfFetch,
+      rateLimiter: createRateLimiter({ max: 100, windowMs: 60_000 }),
+      semanticCache: cache,
+      env: { GEMINI_API_KEY: 'AIzaFakeTestKey1234567890' },
+    });
+    assert.equal(res.statusCode, 200);
+    assert.equal(cache.vectorEntries.size, 0, 'Low-confidence result must NOT enter semantic vector cache');
+  });
+
+  it('fuseMultimodalCandidates rescues Top-1 on strong multi-angle Visual RAG match without overriding >= 0.88 confident primary', () => {
+    const rescued = fuseMultimodalCandidates(
+      {
+        isFood: true,
+        isMultiDish: false,
+        dishName: 'Bánh Khọt',
+        englishName: 'Mini Savory Shrimp Pancakes',
+        matchedSlug: 'banh-khot',
+        confidenceScore: 0.74,
+        confidenceLabel: 'Trung bình',
+        isUncertain: false,
+        topCandidates: [
+          { slug: 'banh-khot', dishName: 'Bánh Khọt', score: 0.74, cue: 'Bánh vàng' },
+          { slug: 'banh-xeo', dishName: 'Bánh Xèo', score: 0.35, cue: 'Bánh giòn' },
+        ],
+      },
+      {
+        visualHits: [
+          { slug: 'banh-xeo', nameVi: 'Bánh Xèo', similarity: 0.85, matchedAngles: 2 },
+          { slug: 'banh-khot', nameVi: 'Bánh Khọt', similarity: 0.72, matchedAngles: 1 },
+        ],
+      }
+    );
+    assert.equal(rescued.matchedSlug, 'banh-xeo');
+
+    const protectedHighConf = fuseMultimodalCandidates(
+      {
+        isFood: true,
+        isMultiDish: false,
+        dishName: 'Phở Bò',
+        englishName: 'Vietnamese Beef Noodle Soup',
+        matchedSlug: 'pho-bo',
+        confidenceScore: 0.91,
+        confidenceLabel: 'Cao',
+        isUncertain: false,
+        topCandidates: [
+          { slug: 'pho-bo', dishName: 'Phở Bò', score: 0.91, cue: 'Bánh phở dẹt, bò' },
+          { slug: 'pho-ga', dishName: 'Phở Gà', score: 0.25, cue: 'Gà xé' },
+        ],
+      },
+      {
+        visualHits: [
+          { slug: 'pho-ga', nameVi: 'Phở Gà', similarity: 0.87, matchedAngles: 2 },
+          { slug: 'pho-bo', nameVi: 'Phở Bò', similarity: 0.74, matchedAngles: 1 },
+        ],
+      }
+    );
+    assert.equal(protectedHighConf.matchedSlug, 'pho-bo');
   });
 
   it('enforces security checks: 400 model override, 400 bad magic bytes, 403 foreign Origin, 429 rate limit', async () => {

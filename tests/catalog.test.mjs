@@ -309,4 +309,12 @@ describe('Catalog Search, Matching, Similarity & Enrichment', () => {
     });
     assert.equal(lowScoreNoFallback.matchedSlug, '');
   });
+
+  it('matchDish prevents short generic "banh mi" substring hijack on beef-burger and bo-kho', () => {
+    assert.equal(matchDish('Bánh mì kẹp thịt bò')?.slug, 'beef-burger');
+    assert.equal(matchDish('Bánh mì burger bò phô mai')?.slug, 'beef-burger');
+    assert.equal(matchDish('Bò kho bánh mì')?.slug, 'bo-kho');
+    assert.equal(matchDish('Bánh mì chấm bò kho')?.slug, 'bo-kho');
+    assert.equal(matchDish('Bánh mì thịt nướng')?.slug, 'banh-mi');
+  });
 });

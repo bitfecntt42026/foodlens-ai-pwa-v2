@@ -40,7 +40,7 @@ const EXTRA_ALIASES_BY_SLUG = {
   'banh-khot': ['banh khot vung tau', 'mini savory shrimp pancakes'],
   'goi-cuon': ['goi cuon tom thit', 'nem cuon', 'fresh spring rolls', 'vietnamese summer rolls'],
   'cha-gio': ['nem ran', 'cha gio chien', 'fried spring rolls', 'vietnamese egg rolls', 'vietnamese spring rolls'],
-  'bo-kho': ['hu tieu bo kho', 'banh mi bo kho', 'vietnamese beef stew'],
+  'bo-kho': ['hu tieu bo kho', 'banh mi bo kho', 'bo kho banh mi', 'banh mi cham bo kho', 'vietnamese beef stew'],
   'xoi-man': ['xoi thap cam', 'xoi lap xuong cha bong', 'savory sticky rice', 'mixed savory glutinous rice'],
   'xoi-xeo': ['xoi xeo dau xanh', 'xoi xeo ha noi', 'mung bean turmeric sticky rice', 'yellow sticky rice with mung bean'],
   'cha-ca-la-vong': ['cha ca ha noi', 'cha ca thang long', 'turmeric dill grilled fish'],
@@ -68,7 +68,7 @@ const EXTRA_ALIASES_BY_SLUG = {
   'tom-yum': ['canh tom yum', 'sup tom yum', 'tom yum goong'],
   'bibimbap': ['com tron han quoc', 'dolsot bibimbap', 'korean mixed rice'],
   'pizza-margherita': ['banh pizza', 'margherita pizza', 'neapolitan pizza'],
-  'beef-burger': ['banh burger bo', 'cheeseburger', 'hamburger', 'low carb burger', 'lettuce wrap burger'],
+  'beef-burger': ['banh burger bo', 'banh mi burger', 'banh mi kep thit bo', 'burger thit bo', 'cheeseburger', 'hamburger', 'low carb burger', 'lettuce wrap burger'],
   'spaghetti-bolognese': ['mi y sot bo bam', 'my y bolognese', 'spaghetti meat sauce', 'meat ragu sauce', 'sot ragu'],
   'caesar-salad': ['salad caesar', 'xalach caesar', 'romaine caesar salad'],
   'udon': ['mi udon nhat', 'kake udon', 'tempura udon'],
@@ -256,7 +256,8 @@ export function matchDish(nameOrSlug) {
         const tokenCoverage = ki.tokens.length / Math.max(1, inputTokens.length);
         // Require high coverage for 1-token keys so generic words don't hijack open-vocab dishes
         if (ki.tokens.length >= 2 || tokenCoverage >= 0.5) {
-          score = 0.72 + Math.min(0.27, tokenCoverage * 0.22 + ki.key.length / (norm.length + 20));
+          // Prefer longer, more specific multi-word aliases over short generic substrings (e.g. "banh mi")
+          score = 0.70 + Math.min(0.29, tokenCoverage * 0.24 + (ki.tokens.length - 1) * 0.02 + ki.key.length / (norm.length + 25));
         }
       } else if (ki.padded.includes(paddedNorm) && norm.length >= 4 && inputTokens.length >= 2) {
         const tokenCoverage = inputTokens.length / Math.max(1, ki.tokens.length);

@@ -42,6 +42,82 @@ export function sanitizeHttpUrl(rawUrl) {
   }
 }
 
+const IPV4_PATTERN = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+export function isPrivateLanHostname(hostname) {
+  const match = IPV4_PATTERN.exec(String(hostname || '').trim());
+  if (!match) return false;
+  const octets = match.slice(1).map((n) => Number(n));
+  if (octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  const [a, b] = octets;
+  if (a === 10) return true; // 10.0.0.0/8
+  if (a === 192 && b === 168) return true; // 192.168.0.0/16
+  if (a === 172 && b >= 16 && b <= 31) return true; // 172.16.0.0/12
+  return false;
+}
+
+function getEffectivePort(protocol, explicitPort) {
+  if (explicitPort) return String(explicitPort);
+  return protocol === 'https:' ? '443' : '80';
+}
+
+function extractHostPort(hostHeader, fallbackProtocol = 'http:') {
+  const raw = String(hostHeader || '').trim().toLowerCase();
+  if (!raw) return '';
+  try {
+    const parsed = new URL(`${fallbackProtocol}//${raw}`);
+    return getEffectivePort(parsed.protocol, parsed.port);
+  } catch {
+    return '';
+  }
+}
+
+export function isAllowedOrigin(originHeader, headers = {}, allowedOrigins = resolveAllowedOrigins()) {
+  const rawOrigin = String(originHeader || '').trim();
+  if (!rawOrigin) return true;
+
+  let parsed;
+  try {
+    parsed = new URL(rawOrigin);
+  } catch {
+    return false;
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return false;
+  }
+
+  const normalizedOrigin = parsed.origin.toLowerCase();
+  if (allowedOrigins.has(normalizedOrigin)) {
+    return true;
+  }
+
+  // Allow localhost / loopback for local PWA & tests
+  if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '[::1]') {
+    return true;
+  }
+
+  // Exact Host match (e.g. Netlify deploys or same-origin LAN requests)
+  const hostHeader = String(headers.host || headers.Host || '').trim().toLowerCase();
+  if (hostHeader && parsed.host.toLowerCase() === hostHeader) {
+    return true;
+  }
+
+  // Allow RFC1918 private LAN IPv4 origins on matching port for phone Wi-Fi testing
+  if (isPrivateLanHostname(parsed.hostname)) {
+    const originPort = getEffectivePort(parsed.protocol, parsed.port);
+    if (!hostHeader) {
+      return true;
+    }
+    const hostPort = extractHostPort(hostHeader, parsed.protocol);
+    if (hostPort && originPort === hostPort) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 export function validateOrigin(headers = {}, allowedOrigins = resolveAllowedOrigins()) {
   const originHeader = String(headers.origin || headers.Origin || '').trim();
   if (!originHeader) {
@@ -59,18 +135,7 @@ export function validateOrigin(headers = {}, allowedOrigins = resolveAllowedOrig
     };
   }
 
-  const normalizedOrigin = parsed.origin.toLowerCase();
-  if (allowedOrigins.has(normalizedOrigin)) {
-    return { ok: true };
-  }
-
-  // Allow localhost / 127.0.0.1 for local PWA & tests, and exact Host match for Netlify deploys
-  if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1') {
-    return { ok: true };
-  }
-
-  const hostHeader = String(headers.host || headers.Host || '').trim().toLowerCase();
-  if (hostHeader && parsed.host.toLowerCase() === hostHeader) {
+  if (isAllowedOrigin(parsed.origin, headers, allowedOrigins)) {
     return { ok: true };
   }
 

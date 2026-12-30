@@ -59,7 +59,7 @@
 - Độ trễ P50/P95 live chịu ảnh hưởng bởi tải tức thời (`HTTP 503 high demand`) của endpoint Google Gemini tại thời điểm đo; trên production đã có Semantic Cache (`cosine ≥ 0.96`) + exact hash cache (`~5 ms`) và Tier-1 catalog (`< 10 ms`) để giảm mạnh độ trễ cảm nhận của người dùng.
 
 ## Cần Chủ Đầu Tư Quyết Định
-- *(Đã giải quyết — không còn hạng mục bị chặn.)*
+- **Xác nhận live vòng 2/3 cho Tiêu chí 3a (`Top-1 > 77.7%`)**: API key Gemini trong `.env` hiện đang chạm hạn mức ngày (`HTTP 429` free-tier RPD). Vui lòng **chờ reset hạn mức ngày** hoặc **cung cấp một `GEMINI_API_KEY` khác** nếu muốn chạy 1 lượt xác nhận live cuối (`node eval/run-eval.mjs --live --concurrency=1`) cho bản sửa vòng 2/3 (`e35c91c`). *(Tất cả các tiêu chí còn lại đã ĐẠT và `npm test` đạt 75/75 pass.)*
 
 ## 5. Nâng Cấp 4 Cấp Độ Nhận Diện & Đa Góc Độ (Mới Nhất — 2026-12-25)
 - **Cấp 1 — Kho tri thức 100 món & Prompt đa góc độ**: Mở rộng [data/vn-dishes.json](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/data/vn-dishes.json) từ `50 → 100` món (**80 món Việt + 20 quốc tế**), cập nhật [prompt.mjs](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/server/core/prompt.mjs) thêm hướng dẫn chụp từ trên xuống/45°/cận cảnh/hộp mang về/ăn dở và luật phân biệt mới (`banh-da-cua` vs `bun-rieu`, `bun-thang` vs `pho-ga`, `bun-bo-nam-bo` vs `bun-thit-nuong`, `ca-phe-trung` vs `ca-phe-sua-da`).
@@ -73,3 +73,15 @@
   - `npm test`: **48/48 PASS** (13 suites).
   - `npm run eval --live` (100 món + Visual RAG, 36 ảnh hợp pháp): **Top-1/Top-3/Top-5: 100% (29/29)**, **Non-Food: 100% (4/4)**, **Recall@5: 100% (15/15)**, **P50: 3.24s** (PASS ≤ 3.5s), **P95: 4.25s** (PASS ≤ 7.5s), **Chi phí: \$0.3157/1.000 lượt** (PASS ≤ \$2.50), **Schema: 35/36** *(1 lỗi `HTTP_429` thoáng qua ở `blur-pho-bo.jpg`, 35/35 phản hồi thành công đều hợp lệ schema 100%)*.
   - **Deploy công khai Netlify** (`6b2e7fe61eff9bf8fa0bb81b`): https://foodlens-ai-pwa-bitfe.netlify.app (`/api/health` xác nhận `catalogCount: 100`, `vectorIndex.count: 100`, `visualRag.count: 75`, `/api/feedback` trả `400 CONSENT_REQUIRED` khi không opt-in).
+
+## 6. Chiến Dịch Swarm Rà Soát, Tăng Tốc & Nâng Cấp (2026-12-30)
+- **Bước 1 (`@data`)**: ✅ Hoàn tất & đã merge (`082ccfb`). Bộ test cố định hợp pháp **166 ảnh / 61 món** (`46` VN + `15` quốc tế), [BASELINE.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/BASELINE.md).
+- **Bước 2 (`@bug`, `@muot`, `@ai`)**: ✅ Hoàn tất & đã merge vào `feat/foodlens-v2` (`7e3dfec`, `a739305`, `6f405fe`, `140dc4c`, `e35c91c`):
+  - `@bug` ([BUGS.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/BUGS.md)): Sửa **11 lỗi (6 High, 5 Medium)** + test hồi quy; **0** lỗi Critical/High còn tồn đọng.
+  - `@muot` ([PERF_UX.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/PERF_UX.md)): `gzip` + `ETag/304`, giảm dung lượng tải ban đầu **−70,4%** (`1,08 ms / 30.050 B`), nén ảnh `896px` + tăng sáng ảnh tối, cache LRU 20 mục, dedupe request, timeout 25s, UX thử lại `429` & sửa kết quả.
+  - `@ai`: Mở rộng catalog **125 món** (`100` VN + `25` quốc tế), Visual RAG **127 vector / 45 món** (**0/166** trùng lặp eval), prompt open-vocab gọn + `maxOutputTokens: 768`, `embedImage` song song, chặn retry vượt ngân sách 25s, sửa `matchDish()` ưu tiên alias dài, chặn `SemanticCache` lan truyền lỗi (`>= 0.985` & `confidence >= 0.85`), nâng ngưỡng cứu Top-1 Visual RAG.
+- **Bước 3 (`@verifier` — [BAOCAO.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/BAOCAO.md))**: ✅ Hoàn tất & đã merge (`BAOCAO.md`). Tất cả worker đã được dọn dẹp sau khi merge.
+  - **Tiêu chí 1 (Bugs & Tests)**: **ĐẠT** (`0` Critical/High, `npm test` **75/75 pass**, 20 suites, 0 lỗi, Zero-Leakage **0/166**, 0 `.innerHTML`, `.env` untracked).
+  - **Tiêu chí 2 (Tốc độ nhanh hơn ≥ 30%)**: **ĐẠT** (Run 3, `143` HTTP 200: `p50 = 3.804 ms` **−40,1%**, `mean = 4.351,2 ms` **−35,9%**, `p95 = 8.997 ms` **−30,9%**).
+  - **Tiêu chí 3b & 3c**: **ĐẠT** (Run 3: `Top-3 = 88,6%`, `Top-5 = 89,4%`, `uniqueDishesCorrect = 54/61`; Run 2: `55/61`).
+  - **Tiêu chí 3a (`Top-1 > 77,7%`)**: **CHƯA ĐẠT (chặn đo live vòng 2/3 do `HTTP 429` hết quota ngày)** — số đo live gần nhất: Run 2 **75,0%** (99/132), Run 3 **72,0%** (95/132). Ba bản sửa gốc (`e35c91c`) đã merge và pass unit test (`75/75`), chờ quota reset hoặc API key mới để xác nhận live.

@@ -27,7 +27,6 @@ import { embedImage } from '../server/core/embeddings.mjs';
 const DISHES_PATH = path.join(PROJECT_ROOT, 'data', 'vn-dishes.json');
 const EVAL_MANIFEST_PATH = path.join(PROJECT_ROOT, 'eval', 'dataset', 'LICENSE_MANIFEST.json');
 const OUTPUT_PATH = path.join(PROJECT_ROOT, 'data', 'visual-rag-index.json');
-const FALLBACK_DOTENV = '/home/vincent/Bản tải về/foodlens-ai-pwa-v2/.env';
 
 const USER_AGENT = 'FoodLensAI-VisualRAG/2.0 (https://github.com/foodlens-ai; reference-index-builder)';
 const REQUEST_DELAY_MS = 120;
@@ -105,22 +104,10 @@ const RAG_DISH_TARGETS = [
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function ensureEnvLoaded() {
-  const custom = process.env.DOTENV_PATH || FALLBACK_DOTENV;
-  loadDotEnv(custom);
-  if (!process.env.GEMINI_API_KEY && custom && fs.existsSync(custom)) {
-    const content = fs.readFileSync(custom, 'utf8');
-    for (const rawLine of content.split(/\r?\n/)) {
-      const line = rawLine.trim();
-      if (!line || line.startsWith('#')) continue;
-      const eqIdx = line.indexOf('=');
-      if (eqIdx <= 0) continue;
-      const k = line.slice(0, eqIdx).trim().replace(/^export\s+/, '');
-      let v = line.slice(eqIdx + 1).trim();
-      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-        v = v.slice(1, -1);
-      }
-      if (process.env[k] === undefined) process.env[k] = v;
-    }
+  if (process.env.DOTENV_PATH) {
+    loadDotEnv(process.env.DOTENV_PATH);
+  } else {
+    loadDotEnv();
   }
 }
 

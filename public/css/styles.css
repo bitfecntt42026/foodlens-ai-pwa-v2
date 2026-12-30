@@ -842,9 +842,46 @@ kbd {
 
 .loading-caption {
   margin: 0;
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 0.9rem;
+  font-weight: 700;
   color: var(--accent);
+}
+
+.loading-stages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.loading-stage {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-canvas);
+  color: var(--ink-muted);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.loading-stage.active {
+  background: var(--accent-soft);
+  border-color: #F0C4B4;
+  color: var(--accent);
+}
+
+.loading-stage.done {
+  background: var(--herb-soft);
+  border-color: #B4DCC5;
+  color: var(--herb);
+}
+
+.retry-note {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
 }
 
 .skel {
@@ -884,6 +921,23 @@ kbd {
 .dish-header {
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
+}
+
+.dish-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.dish-header-top .badge-row {
+  margin-bottom: 0;
+}
+
+.quick-correct-btn {
+  flex-shrink: 0;
 }
 
 .badge-row {
@@ -1261,6 +1315,11 @@ kbd {
 }
 
 /* Recipe */
+.recipe-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 260px;
+}
+
 .recipe-meta {
   display: flex;
   flex-wrap: wrap;
@@ -1408,6 +1467,8 @@ kbd {
 /* History */
 .history-wrap {
   margin-top: 26px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
 }
 
 .history-head {

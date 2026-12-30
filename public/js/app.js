@@ -21,6 +21,7 @@ import {
   renderEmptyState,
   renderErrorState,
   renderLoadingSkeleton,
+  updateLoadingStage,
 } from './renderer.js';
 
 const SAMPLE_ASSETS = {
@@ -162,16 +163,19 @@ function clearPreview() {
 async function handlePreparedImage(imgData, { autoAnalyze = false, sampleSlug = '' } = {}) {
   state.currentImage = { ...imgData, sampleSlug };
   els.previewImg.src = imgData.dataUrl;
-  els.previewMeta.textContent = `${imgData.width}×${imgData.height}px · ${formatBytes(imgData.bytes)} · Đã xóa EXIF/GPS`;
+  const enhancedTag = imgData.lowLightEnhanced ? ' · Đã tăng sáng nhẹ' : '';
+  els.previewMeta.textContent = `${imgData.width}×${imgData.height}px · ${formatBytes(imgData.bytes)} · Đã xóa EXIF/GPS${enhancedTag}`;
   els.previewStage.hidden = false;
   showNotice('');
 
-  // Run Hard Case 1: Blur / Dark check
-  let metrics = { blurScore: 100, brightness: 128, isBlurry: false, isTooDark: false };
-  try {
-    metrics = await analyzeImageBlur(imgData.dataUrl);
-  } catch {
-    // Non-fatal fallback
+  // Run Hard Case 1: Blur / Dark check (use raw pre-lift metrics when available so dark photos still show soft warning)
+  let metrics = imgData.precheckMetrics || { blurScore: 100, brightness: 128, isBlurry: false, isTooDark: false };
+  if (!imgData.precheckMetrics) {
+    try {
+      metrics = await analyzeImageBlur(imgData.dataUrl);
+    } catch {
+      // Non-fatal fallback
+    }
   }
   state.blurMetrics = metrics;
 
@@ -180,7 +184,8 @@ async function handlePreparedImage(imgData, { autoAnalyze = false, sampleSlug = 
     const reasons = [];
     if (metrics.isBlurry) reasons.push(`ảnh hơi mờ (độ nét ${metrics.blurScore})`);
     if (metrics.isTooDark) reasons.push(`thiếu sáng (độ sáng ${metrics.brightness})`);
-    els.blurWarningText.textContent = `Cảnh báo chất lượng ảnh: ${reasons.join(' và ')}. Nên chụp lại gần hơn, đủ sáng để AI nhận diện chính xác.`;
+    const liftHint = imgData.lowLightEnhanced ? ' Ảnh gửi AI đã được tăng sáng nhẹ tự động.' : '';
+    els.blurWarningText.textContent = `Cảnh báo chất lượng ảnh: ${reasons.join(' và ')}.${liftHint} Nên chụp lại gần hơn, đủ sáng để AI nhận diện chính xác hơn.`;
     els.blurWarning.hidden = false;
     // Do NOT auto-analyze when blurry/dark; wait for user confirmation
     return;
@@ -199,7 +204,7 @@ async function handleFileSelection(file) {
     return;
   }
   try {
-    showNotice('Đang nén ảnh tối đa 1024px và xóa EXIF/GPS...', 'info');
+    showNotice('Đang nén ảnh tối đa 896px và xóa EXIF/GPS...', 'info');
     const compressed = await compressImageSource(file);
     setSampleHighlight('');
     await handlePreparedImage(compressed, { autoAnalyze: false });
@@ -281,14 +286,22 @@ async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
 
   state.busy = true;
   els.btnAnalyze.disabled = true;
+  if (els.btnBlurProceed) els.btnBlurProceed.disabled = true;
   els.blurWarning.hidden = true;
 
-  const loadingMsg = useGrounding
-    ? 'Đang phân tích kèm tra cứu nguồn Google Search...'
+  const stage1Msg = useGrounding
+    ? 'Bước 1/3: Tối ưu ảnh & chuẩn bị tra cứu Google Search...'
     : userHint
-      ? 'Đang phân tích lại theo gợi ý của bạn...'
-      : 'Đang gửi ảnh tới FoodLens AI...';
-  renderLoadingSkeleton(els.resultContainer, loadingMsg);
+      ? 'Bước 1/3: Tối ưu ảnh & áp dụng gợi ý của bạn...'
+      : 'Bước 1/3: Tối ưu ảnh & độ sáng...';
+  renderLoadingSkeleton(els.resultContainer, stage1Msg, 1);
+
+  const stage2Timer = setTimeout(() => {
+    if (state.busy) updateLoadingStage(els.resultContainer, 2);
+  }, 320);
+  const stage3Timer = setTimeout(() => {
+    if (state.busy) updateLoadingStage(els.resultContainer, 3);
+  }, 2000);
 
   try {
     const response = await analyzeImage({
@@ -298,6 +311,10 @@ async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
       userHint,
       sampleSlug: state.currentImage.sampleSlug || '',
     });
+
+    clearTimeout(stage2Timer);
+    clearTimeout(stage3Timer);
+    updateLoadingStage(els.resultContainer, 3);
 
     const result = response.result;
     const grounding = response.grounding || null;
@@ -330,11 +347,18 @@ async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
     renderErrorState(
       els.resultContainer,
       err?.message || 'Không thể phân tích ảnh lúc này.',
-      () => runAnalysis({ useGrounding, userHint })
+      () => runAnalysis({ useGrounding, userHint }),
+      {
+        retryAfterSec: Number(err?.retryAfterSec) || 0,
+        retryable: err?.retryable !== false,
+      }
     );
   } finally {
+    clearTimeout(stage2Timer);
+    clearTimeout(stage3Timer);
     state.busy = false;
     els.btnAnalyze.disabled = false;
+    if (els.btnBlurProceed) els.btnBlurProceed.disabled = false;
   }
 }
 
@@ -347,6 +371,14 @@ function renderResultWithHandlers(opts) {
     onResetInput: () => {
       clearPreview();
       renderEmptyState(els.resultContainer);
+    },
+    onQuickCorrect: ({ openFeedback }) => {
+      if (els.catalogInput) {
+        els.catalogInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => els.catalogInput.focus(), 180);
+      } else if (typeof openFeedback === 'function') {
+        openFeedback();
+      }
     },
     onSubmitFeedback: (payload) =>
       submitFeedback({
@@ -600,6 +632,13 @@ function bindEvents() {
 
   window.addEventListener('online', updateOnlineStatus);
   window.addEventListener('offline', updateOnlineStatus);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) syncCameraButtons();
+    else setTimeout(syncCameraButtons, 0);
+  });
+  window.addEventListener('pagehide', () => {
+    syncCameraButtons();
+  });
 
   // PWA install prompt & fallback guide dialog
   let deferredInstallPrompt = null;

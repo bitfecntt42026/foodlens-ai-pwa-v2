@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { pathToFileURL } from 'node:url';
 import {
   MAX_REQUEST_BODY_BYTES,
@@ -45,9 +46,54 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'strict-origin-when-cross-origin',
 };
 
-function sendPayload(res, payload) {
-  res.writeHead(payload.statusCode, { ...SECURITY_HEADERS, ...payload.headers });
-  res.end(payload.body);
+const COMPRESS_MIN_BYTES = 1024;
+const COMPRESSIBLE_RE = /^(text\/(html|css|plain|javascript)|application\/(javascript|json))/i;
+const staticAssetCache = new Map();
+
+function clientAcceptsGzip(req) {
+  return /\bgzip\b/i.test(String(req?.headers?.['accept-encoding'] || ''));
+}
+
+function shouldCompress(contentType, byteLength) {
+  return byteLength > COMPRESS_MIN_BYTES && COMPRESSIBLE_RE.test(String(contentType || ''));
+}
+
+function sendPayload(req, res, payload) {
+  const headers = { ...SECURITY_HEADERS, ...payload.headers };
+  const rawBuf = Buffer.isBuffer(payload.body)
+    ? payload.body
+    : Buffer.from(String(payload.body ?? ''), 'utf8');
+  const contentType = headers['Content-Type'] || headers['content-type'] || '';
+
+  if (shouldCompress(contentType, rawBuf.length)) {
+    headers['Vary'] = 'Accept-Encoding';
+    if (clientAcceptsGzip(req)) {
+      const gzBuf = zlib.gzipSync(rawBuf, { level: 6 });
+      headers['Content-Encoding'] = 'gzip';
+      headers['Content-Length'] = String(gzBuf.length);
+      res.writeHead(payload.statusCode, headers);
+      res.end(gzBuf);
+      return;
+    }
+  }
+
+  headers['Content-Length'] = String(rawBuf.length);
+  res.writeHead(payload.statusCode, headers);
+  res.end(rawBuf);
+}
+
+function getStaticEntry(filePath, contentType) {
+  const stat = fs.statSync(filePath);
+  const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  const cached = staticAssetCache.get(filePath);
+  if (cached && cached.etag === etag) {
+    return cached;
+  }
+  const raw = fs.readFileSync(filePath);
+  const gzip = shouldCompress(contentType, raw.length) ? zlib.gzipSync(raw, { level: 6 }) : null;
+  const entry = { raw, gzip, etag, contentType };
+  staticAssetCache.set(filePath, entry);
+  return entry;
 }
 
 function readJsonBody(req, maxBytes = MAX_REQUEST_BODY_BYTES) {
@@ -112,13 +158,13 @@ export function createAppServer(options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const rateLimiter = options.rateLimiter;
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     const method = String(req.method || 'GET').toUpperCase();
     let url;
     try {
       url = new URL(req.url || '/', `http://${req.headers.host || 'localhost:8888'}`);
     } catch {
-      sendPayload(res, jsonResponse(400, { error: 'URL không hợp lệ.' }));
+      sendPayload(req, res, jsonResponse(400, { error: 'URL không hợp lệ.' }));
       return;
     }
 
@@ -138,6 +184,7 @@ export function createAppServer(options = {}) {
     if (pathname === '/api/health' && method === 'GET') {
       const dishes = getAllDishes();
       sendPayload(
+        req,
         res,
         jsonResponse(200, {
           ok: true,
@@ -165,20 +212,26 @@ export function createAppServer(options = {}) {
         servingLabel: d.nutrition?.servingLabel || '',
         sampleImage: d.sampleImage || null,
       }));
-      sendPayload(res, jsonResponse(200, { ok: true, count: items.length, dishes: items }));
+      sendPayload(req, res, jsonResponse(200, { ok: true, count: items.length, dishes: items }));
       return;
     }
 
     // API: Dish detail by slug (0 AI cost)
     if (pathname.startsWith('/api/dishes/') && method === 'GET') {
-      const slug = decodeURIComponent(pathname.slice('/api/dishes/'.length)).trim().toLowerCase();
+      let slug = '';
+      try {
+        slug = decodeURIComponent(pathname.slice('/api/dishes/'.length)).trim().toLowerCase();
+      } catch {
+        sendPayload(req, res, jsonResponse(400, { error: 'Mã món ăn không hợp lệ.', code: 'INVALID_SLUG' }));
+        return;
+      }
       const dish = getDishBySlug(slug);
       if (!dish) {
-        sendPayload(res, jsonResponse(404, { error: `Không tìm thấy món "${slug}".`, code: 'DISH_NOT_FOUND' }));
+        sendPayload(req, res, jsonResponse(404, { error: `Không tìm thấy món "${slug}".`, code: 'DISH_NOT_FOUND' }));
         return;
       }
       const similarDishes = findSimilarDishes(dish, 4);
-      sendPayload(res, jsonResponse(200, { ok: true, dish, similarDishes }));
+      sendPayload(req, res, jsonResponse(200, { ok: true, dish, similarDishes }));
       return;
     }
 
@@ -189,10 +242,10 @@ export function createAppServer(options = {}) {
         const limit = Math.max(1, Math.min(10, Number(body?.limit) || 4));
         const source = body?.slug ? getDishBySlug(String(body.slug).trim().toLowerCase()) || body : body;
         const similarDishes = findSimilarDishes(source, limit);
-        sendPayload(res, jsonResponse(200, { ok: true, count: similarDishes.length, similarDishes }));
+        sendPayload(req, res, jsonResponse(200, { ok: true, count: similarDishes.length, similarDishes }));
       } catch (err) {
         const code = err?.statusCode === 413 ? 413 : 400;
-        sendPayload(res, jsonResponse(code, { error: 'Dữ liệu JSON không hợp lệ.' }));
+        sendPayload(req, res, jsonResponse(code, { error: 'Dữ liệu JSON không hợp lệ.' }));
       }
       return;
     }
@@ -200,7 +253,7 @@ export function createAppServer(options = {}) {
     // API: Opt-in Active Learning Feedback (Level 3)
     if (pathname === '/api/feedback' || pathname === '/.netlify/functions/feedback') {
       if (method !== 'POST') {
-        sendPayload(res, jsonResponse(405, { error: 'Chỉ chấp nhận phương thức POST.' }));
+        sendPayload(req, res, jsonResponse(405, { error: 'Chỉ chấp nhận phương thức POST.' }));
         return;
       }
       try {
@@ -216,12 +269,12 @@ export function createAppServer(options = {}) {
           rateLimiter,
           env,
         });
-        sendPayload(res, result);
+        sendPayload(req, res, result);
       } catch (err) {
         if (err?.statusCode === 413) {
-          sendPayload(res, jsonResponse(413, { error: 'Payload vượt quá giới hạn cho phép.', code: 'PAYLOAD_TOO_LARGE' }));
+          sendPayload(req, res, jsonResponse(413, { error: 'Payload vượt quá giới hạn cho phép.', code: 'PAYLOAD_TOO_LARGE' }));
         } else {
-          sendPayload(res, jsonResponse(400, { error: 'Dữ liệu JSON đầu vào không hợp lệ.', code: 'INVALID_JSON' }));
+          sendPayload(req, res, jsonResponse(400, { error: 'Dữ liệu JSON đầu vào không hợp lệ.', code: 'INVALID_JSON' }));
         }
       }
       return;
@@ -230,7 +283,7 @@ export function createAppServer(options = {}) {
     // API: Analyze food image (supports both /api/analyze and legacy /.netlify/functions/analyze)
     if (pathname === '/api/analyze' || pathname === '/.netlify/functions/analyze') {
       if (method !== 'POST') {
-        sendPayload(res, jsonResponse(405, { error: 'Chỉ chấp nhận phương thức POST.' }));
+        sendPayload(req, res, jsonResponse(405, { error: 'Chỉ chấp nhận phương thức POST.' }));
         return;
       }
       try {
@@ -247,12 +300,12 @@ export function createAppServer(options = {}) {
           rateLimiter,
           env,
         });
-        sendPayload(res, result);
+        sendPayload(req, res, result);
       } catch (err) {
         if (err?.statusCode === 413) {
-          sendPayload(res, jsonResponse(413, { error: 'Payload vượt quá giới hạn cho phép.', code: 'PAYLOAD_TOO_LARGE' }));
+          sendPayload(req, res, jsonResponse(413, { error: 'Payload vượt quá giới hạn cho phép.', code: 'PAYLOAD_TOO_LARGE' }));
         } else {
-          sendPayload(res, jsonResponse(400, { error: 'Dữ liệu JSON đầu vào không hợp lệ.', code: 'INVALID_JSON' }));
+          sendPayload(req, res, jsonResponse(400, { error: 'Dữ liệu JSON đầu vào không hợp lệ.', code: 'INVALID_JSON' }));
         }
       }
       return;
@@ -279,17 +332,40 @@ export function createAppServer(options = {}) {
         ? 'no-cache'
         : 'public, max-age=3600';
 
-    res.writeHead(200, {
+    const entry = getStaticEntry(filePath, contentType);
+    const cacheHeaders = {
       ...SECURITY_HEADERS,
       'Content-Type': contentType,
       'Cache-Control': cacheControl,
-    });
+      ETag: entry.etag,
+      ...(entry.gzip ? { Vary: 'Accept-Encoding' } : {}),
+    };
+
+    const ifNoneMatch = String(req.headers['if-none-match'] || '').trim();
+    if (ifNoneMatch && ifNoneMatch.split(',').map((s) => s.trim()).includes(entry.etag)) {
+      res.writeHead(304, cacheHeaders);
+      res.end();
+      return;
+    }
+
+    const useGzip = Boolean(entry.gzip) && clientAcceptsGzip(req);
+    const body = useGzip ? entry.gzip : entry.raw;
+    if (useGzip) {
+      cacheHeaders['Content-Encoding'] = 'gzip';
+    }
+    cacheHeaders['Content-Length'] = String(body.length);
+
+    res.writeHead(200, cacheHeaders);
     if (method === 'HEAD') {
       res.end();
       return;
     }
-    fs.createReadStream(filePath).pipe(res);
+    res.end(body);
   });
+
+  server.keepAliveTimeout = 65_000;
+  server.headersTimeout = 66_000;
+  return server;
 }
 
 // Start server directly when run via `npm run dev`

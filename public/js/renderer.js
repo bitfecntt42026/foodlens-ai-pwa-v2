@@ -87,13 +87,44 @@ export function renderEmptyState(container) {
   container.appendChild(wrap);
 }
 
-export function renderLoadingSkeleton(container, message = 'Đang phân tích món ăn...') {
+const LOADING_STAGES = [
+  'Bước 1/3: Tối ưu ảnh & độ sáng...',
+  'Bước 2/3: AI phân tích đặc trưng món...',
+  'Bước 3/3: Đối chiếu công thức & dinh dưỡng...',
+];
+
+let activeRetryTimer = null;
+
+function clearRetryTimer() {
+  if (activeRetryTimer) {
+    clearInterval(activeRetryTimer);
+    activeRetryTimer = null;
+  }
+}
+
+export function renderLoadingSkeleton(container, message = '', stage = 1) {
+  clearRetryTimer();
   clearNode(container);
   const wrap = el('div', 'skeleton-wrap');
   wrap.setAttribute('role', 'status');
   wrap.setAttribute('aria-live', 'polite');
 
-  wrap.appendChild(el('p', 'loading-caption', message));
+  const safeStage = Math.max(1, Math.min(3, Number(stage) || 1));
+  const caption = el('p', 'loading-caption', message || LOADING_STAGES[safeStage - 1]);
+  caption.dataset.loadingCaption = 'true';
+  wrap.appendChild(caption);
+
+  const stageList = el('ol', 'loading-stages');
+  stageList.setAttribute('aria-label', 'Tiến trình phân tích');
+  LOADING_STAGES.forEach((label, idx) => {
+    const stepNum = idx + 1;
+    const item = el('li', 'loading-stage', label);
+    item.dataset.stage = String(stepNum);
+    if (stepNum < safeStage) item.classList.add('done');
+    else if (stepNum === safeStage) item.classList.add('active');
+    stageList.appendChild(item);
+  });
+  wrap.appendChild(stageList);
 
   const bars = [
     { h: '22px', w: '45%' },
@@ -111,9 +142,27 @@ export function renderLoadingSkeleton(container, message = 'Đang phân tích m�
   container.appendChild(wrap);
 }
 
-export function renderErrorState(container, message, onRetry) {
+export function updateLoadingStage(container, stage, customMessage = '') {
+  if (!container) return;
+  const safeStage = Math.max(1, Math.min(3, Number(stage) || 1));
+  const caption = container.querySelector('[data-loading-caption="true"]');
+  if (caption) {
+    caption.textContent = customMessage || LOADING_STAGES[safeStage - 1];
+  }
+  const items = container.querySelectorAll('.loading-stage[data-stage]');
+  for (const item of items) {
+    const n = Number(item.dataset.stage);
+    item.classList.toggle('done', n < safeStage);
+    item.classList.toggle('active', n === safeStage);
+  }
+}
+
+export function renderErrorState(container, message, onRetry, options = {}) {
+  clearRetryTimer();
   clearNode(container);
   const wrap = el('div', 'result-empty');
+  wrap.setAttribute('role', 'alert');
+
   const mark = el('div', 'result-empty-mark error-mark');
   mark.appendChild(
     createIcon(
@@ -130,10 +179,38 @@ export function renderErrorState(container, message, onRetry) {
   wrap.appendChild(el('p', '', message || 'Đã xảy ra lỗi không xác định.'));
 
   if (typeof onRetry === 'function') {
-    const btn = el('button', 'btn btn-primary', 'Thử lại');
+    let remaining = Math.max(0, Math.floor(Number(options?.retryAfterSec) || 0));
+    const btn = el('button', 'btn btn-primary', remaining > 0 ? `Thử lại sau ${remaining}s` : 'Thử lại');
     btn.type = 'button';
-    btn.addEventListener('click', onRetry);
-    wrap.appendChild(btn);
+    btn.addEventListener('click', () => {
+      clearRetryTimer();
+      onRetry();
+    });
+
+    if (remaining > 0) {
+      btn.disabled = true;
+      const hint = el('p', 'retry-note', `Máy chủ đang giới hạn tần suất (HTTP 429). Tự mở nút sau ${remaining} giây.`);
+      activeRetryTimer = setInterval(() => {
+        remaining -= 1;
+        if (!wrap.isConnected) {
+          clearRetryTimer();
+          return;
+        }
+        if (remaining <= 0) {
+          clearRetryTimer();
+          btn.disabled = false;
+          btn.textContent = 'Thử lại';
+          hint.textContent = 'Đã sẵn sàng thử lại.';
+        } else {
+          btn.textContent = `Thử lại sau ${remaining}s`;
+          hint.textContent = `Máy chủ đang giới hạn tần suất (HTTP 429). Tự mở nút sau ${remaining} giây.`;
+        }
+      }, 1000);
+      wrap.appendChild(btn);
+      wrap.appendChild(hint);
+    } else {
+      wrap.appendChild(btn);
+    }
   }
   container.appendChild(wrap);
 }
@@ -156,8 +233,10 @@ export function renderAnalysisResult(
     onGroundingSearch,
     onResetInput,
     onSubmitFeedback,
+    onQuickCorrect,
   }
 ) {
+  clearRetryTimer();
   clearNode(container);
   if (!result) {
     renderEmptyState(container);
@@ -210,8 +289,9 @@ export function renderAnalysisResult(
 
   const sheet = el('article', 'result-sheet');
 
-  // 1. Header & Badges
+  // 1. Header & Badges + Inline Quick-Correction
   const header = el('header', 'dish-header');
+  const headerTop = el('div', 'dish-header-top');
   const badgeRow = el('div', 'badge-row');
 
   if (mode === 'live') {
@@ -227,9 +307,11 @@ export function renderAnalysisResult(
     badgeRow.appendChild(el('span', 'badge badge-origin', result.origin));
   }
 
+  const isUncertain = Boolean(result.needsDisambiguation || result.isUncertain);
+
   if (typeof result.confidenceScore === 'number' && mode === 'live') {
     const pct = Math.round(result.confidenceScore * 100);
-    const confClass = result.needsDisambiguation ? 'badge badge-warn' : 'badge';
+    const confClass = isUncertain ? 'badge badge-warn' : 'badge';
     badgeRow.appendChild(
       el('span', confClass, `Độ tin cậy: ${result.confidenceLabel || 'Trung bình'} (${pct}%)`)
     );
@@ -239,7 +321,30 @@ export function renderAnalysisResult(
     badgeRow.appendChild(el('span', 'badge', `${latencyMs} ms`));
   }
 
-  header.appendChild(badgeRow);
+  headerTop.appendChild(badgeRow);
+
+  let fbDetailsRef = null;
+  if (typeof onQuickCorrect === 'function' || typeof onSubmitFeedback === 'function') {
+    const fixBtn = el('button', 'btn btn-sm quick-correct-btn', 'Sửa kết quả');
+    fixBtn.type = 'button';
+    fixBtn.setAttribute('aria-label', 'Sửa kết quả món ăn nếu chưa chính xác');
+    fixBtn.addEventListener('click', () => {
+      if (typeof onQuickCorrect === 'function') {
+        onQuickCorrect({ result, openFeedback: () => {
+          if (fbDetailsRef) {
+            fbDetailsRef.open = true;
+            fbDetailsRef.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+        }});
+      } else if (fbDetailsRef) {
+        fbDetailsRef.open = true;
+        fbDetailsRef.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
+    headerTop.appendChild(fixBtn);
+  }
+
+  header.appendChild(headerTop);
   header.appendChild(el('h2', 'dish-title', result.dishName || 'Món ăn'));
   if (result.englishName) {
     header.appendChild(el('p', 'dish-en', result.englishName));
@@ -249,8 +354,8 @@ export function renderAnalysisResult(
   }
   sheet.appendChild(header);
 
-  // HARD CASE 3 & 5: Confusing Vietnamese Dishes & Low Confidence Disambiguation
-  if (result.needsDisambiguation) {
+  // HARD CASE 3 & 5: Confusing Vietnamese Dishes & Low Confidence / Uncertain Disambiguation
+  if (isUncertain) {
     const disambig = el('section', 'disambig-box');
     disambig.setAttribute('aria-label', 'Xác nhận món ăn khi độ tin cậy thấp');
 
@@ -266,7 +371,7 @@ export function renderAnalysisResult(
       )
     );
     titleRow.appendChild(
-      el('strong', '', 'Món ăn có thể nhầm lẫn hoặc độ tin cậy thấp — chọn nhanh món đúng:')
+      el('strong', '', 'AI chưa chắc chắn — chọn món đúng hoặc nhập gợi ý:')
     );
     disambig.appendChild(titleRow);
 
@@ -694,6 +799,7 @@ export function renderAnalysisResult(
   // Level 3: Opt-in Active Learning Feedback Form
   if (typeof onSubmitFeedback === 'function') {
     const fbDetails = el('details', 'feedback-box');
+    fbDetailsRef = fbDetails;
     const fbSummary = el('summary', '', 'AI nhận chưa đúng hoặc góc chụp khó? Góp ý giúp AI học tốt hơn');
     fbDetails.appendChild(fbSummary);
 

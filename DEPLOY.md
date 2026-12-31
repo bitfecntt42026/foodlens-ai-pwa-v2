@@ -3,7 +3,7 @@
 *Cập nhật: 2026-12-31 | Kiến trúc: **Browser ONNX (WebGPU/WASM) là chính → Home Server (Tailscale Funnel) là dự phòng tùy chọn → Gemini OFF mặc định***
 
 > **Trạng thái link web công khai**:
-> - Link Netlify dự kiến: **`https://foodlens-ai-pwa-bitfe.netlify.app`** *(**CHỜ XÁC NHẬN DEPLOY CUỐI CÙNG** — kiểm định kỹ thuật đã **APPROVED** trong `BAOCAO_WEB_HYBRID.md`; chỉ chờ Chủ Đầu Tư phê duyệt trước khi đẩy lên hosting công khai).*
+> - **Đã deploy & kiểm chứng trực tiếp**: **`https://foodlens-ai-pwa-bitfe.netlify.app`** (`deployId: 6b35b46b903f4acc4745966e`, `app.js?v=2.8`, **`AI Trình duyệt · WebGPU`** chạy thực tế trên viewport di động `390×844` khi máy ở nhà tắt, nhận diện **`Phở Bò` 88%** với `0` lệnh gọi `/api/analyze`, `0` lỗi console, `/.env` & `/server/home-server.mjs` trả `404`).
 
 ---
 

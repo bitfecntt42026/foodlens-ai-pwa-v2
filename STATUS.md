@@ -59,9 +59,7 @@
 - Độ trễ P50/P95 live chịu ảnh hưởng bởi tải tức thời (`HTTP 503 high demand`) của endpoint Google Gemini tại thời điểm đo; trên production đã có Semantic Cache (`cosine ≥ 0.96`) + exact hash cache (`~5 ms`) và Tier-1 catalog (`< 10 ms`) để giảm mạnh độ trễ cảm nhận của người dùng.
 
 ## Cần Chủ Đầu Tư Quyết Định
-- **Phê duyệt deploy công khai & Tailscale Funnel (Nhánh `feat/web-hybrid-ai`)**:
-  1. **Deploy công khai web lên Netlify** (`https://foodlens-ai-pwa-bitfe.netlify.app`) — bản Hybrid chạy model `66,71 MB` ngay trong trình duyệt + dữ liệu tĩnh 125 món (`GEMINI_API_KEY` tắt mặc định).
-  2. **Bật Tailscale Funnel (tùy chọn cho máy ở nhà)**: cần `sudo` cài Tailscale + đăng nhập tài khoản Tailscale để mở duy nhất cổng `8890` (`./scripts/setup-tailscale-funnel.sh on`). Không bắt buộc để web hoạt động.
+- **Bước cuối của bạn để bật Tailscale Funnel (tùy chọn cho máy ở nhà)**: cần `sudo` cài Tailscale + đăng nhập tài khoản Tailscale trên máy Ubuntu để mở duy nhất cổng `8890` (`./scripts/setup-tailscale-funnel.sh on`). Web công khai `https://foodlens-ai-pwa-bitfe.netlify.app` **đã live và chạy tốt** ngay cả khi chưa bật máy ở nhà.
 
 ## 5. Nâng Cấp 4 Cấp Độ Nhận Diện & Đa Góc Độ (Mới Nhất — 2026-12-25)
 - **Cấp 1 — Kho tri thức 100 món & Prompt đa góc độ**: Mở rộng [data/vn-dishes.json](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/data/vn-dishes.json) từ `50 → 100` món (**80 món Việt + 20 quốc tế**), cập nhật [prompt.mjs](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/server/core/prompt.mjs) thêm hướng dẫn chụp từ trên xuống/45°/cận cảnh/hộp mang về/ăn dở và luật phân biệt mới (`banh-da-cua` vs `bun-rieu`, `bun-thang` vs `pho-ga`, `bun-bo-nam-bo` vs `bun-thit-nuong`, `ca-phe-trung` vs `ca-phe-sua-da`).
@@ -108,4 +106,4 @@
   - **166/166 exact Python-vs-JS `scoreEmbedding()` parity** (sai lệch tối đa `0,00010`).
   - **Đường 1 — Chỉ trình duyệt (máy ở nhà tắt)**: Top-1 **66,7%**, Top-3 **80,3%**, Top-5 **84,1%**, Non-Food **100% (12/12)**.
   - **Đường 2 — Hybrid (`Trình duyệt q4f16 → Máy ở nhà A5`)**: **Top-1 `80,3%` (106/132)** · **Top-3 `87,9%` (116/132 ≥ 85% ĐẠT)** · **Top-5 `92,4%`** · **Non-Food `100%`** · P50 `2.043 ms` / P95 `2.626 ms`.
-  - *(Chờ người dùng xác nhận deploy công khai Netlify & Tailscale Funnel.)*
+  - **Deploy công khai Netlify & Kiểm chứng di động thật (`390×844`)**: **`https://foodlens-ai-pwa-bitfe.netlify.app`** (`deployId: 6b35b46b903f4acc4745966e`, gói `7,2 MB`, `app.js?v=2.8`). Đã xác minh trực tiếp với máy ở nhà tắt: **`AI Trình duyệt · WebGPU`**, `0` request `/api/analyze`, `0` lỗi console, `0` tràn ngang, nhận diện **`Phở Bò` 88%** đầy đủ calo/công thức/4 món tương tự, `/.env` & `/server/home-server.mjs` trả `404`.

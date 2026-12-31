@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'foodlens-ai-v2-6';
+const CACHE_NAME = 'foodlens-ai-v2-7';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -9,11 +9,16 @@ const PRECACHE_URLS = [
   './public/js/app.js',
   './public/js/api.js',
   './public/js/blur-check.js',
+  './public/js/browser-ai.js',
+  './public/js/browser-ai-worker.js',
+  './public/js/home-ai-client.js',
   './public/js/image-utils.js',
   './public/js/camera.js',
   './public/js/history.js',
   './public/js/renderer.js',
   './data/vn-dishes.json',
+  './public/models/foodlens-prototypes.json',
+  './public/models/foodlens-prototypes.bin',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-192.png',

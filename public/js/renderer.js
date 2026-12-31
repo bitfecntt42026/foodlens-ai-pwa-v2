@@ -224,13 +224,16 @@ export function renderAnalysisResult(
     result,
     grounding = null,
     mode = 'catalog',
+    provider = '',
     model = '',
     latencyMs = 0,
     cached = false,
+    fallbackReason = '',
     canReanalyze = false,
     onSelectSlug,
     onReanalyzeWithHint,
     onGroundingSearch,
+    onAskHomeServer,
     onResetInput,
     onSubmitFeedback,
     onQuickCorrect,
@@ -294,7 +297,16 @@ export function renderAnalysisResult(
   const headerTop = el('div', 'dish-header-top');
   const badgeRow = el('div', 'badge-row');
 
-  if (mode === 'live') {
+  const effectiveProvider = provider || result.provider || '';
+  const showLatency = latencyMs > 0 && (mode === 'live' || mode === 'browser' || mode === 'home');
+
+  if (mode === 'browser' && effectiveProvider === 'browser-webgpu') {
+    badgeRow.appendChild(el('span', 'badge badge-browser', 'AI Trình duyệt · WebGPU'));
+  } else if (mode === 'browser') {
+    badgeRow.appendChild(el('span', 'badge badge-browser', 'AI Trình duyệt · WASM'));
+  } else if (mode === 'home' || effectiveProvider === 'home-server') {
+    badgeRow.appendChild(el('span', 'badge badge-home', 'Máy ở nhà (Dự phòng)'));
+  } else if (mode === 'live') {
     const liveBadge = el('span', 'badge badge-live', cached ? 'AI Live · Cache' : 'AI Live');
     badgeRow.appendChild(liveBadge);
   } else if (mode === 'mock') {
@@ -309,7 +321,7 @@ export function renderAnalysisResult(
 
   const isUncertain = Boolean(result.needsDisambiguation || result.isUncertain);
 
-  if (typeof result.confidenceScore === 'number' && mode === 'live') {
+  if (typeof result.confidenceScore === 'number' && (mode === 'live' || mode === 'browser' || mode === 'home')) {
     const pct = Math.round(result.confidenceScore * 100);
     const confClass = isUncertain ? 'badge badge-warn' : 'badge';
     badgeRow.appendChild(
@@ -317,7 +329,7 @@ export function renderAnalysisResult(
     );
   }
 
-  if (latencyMs > 0 && mode === 'live') {
+  if (showLatency) {
     badgeRow.appendChild(el('span', 'badge', `${latencyMs} ms`));
   }
 
@@ -351,6 +363,19 @@ export function renderAnalysisResult(
   }
   if (result.description) {
     header.appendChild(el('p', 'dish-desc', result.description));
+  }
+  if (fallbackReason) {
+    const fbNote = el('p', 'fallback-note', fallbackReason);
+    fbNote.setAttribute('role', 'status');
+    header.appendChild(fbNote);
+  }
+  if (typeof onAskHomeServer === 'function' && mode === 'browser') {
+    const homeBtnRow = el('div', 'home-retry-row');
+    const homeBtn = el('button', 'btn btn-secondary btn-sm home-ask-btn', 'Hỏi lại máy ở nhà (mạnh hơn)');
+    homeBtn.type = 'button';
+    homeBtn.addEventListener('click', () => onAskHomeServer());
+    homeBtnRow.appendChild(homeBtn);
+    header.appendChild(homeBtnRow);
   }
   sheet.appendChild(header);
 

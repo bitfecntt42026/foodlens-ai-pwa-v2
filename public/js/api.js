@@ -99,7 +99,7 @@ function jaccard(a = [], b = []) {
   return inter / (setA.size + setB.size - inter);
 }
 
-function computeLocalSimilar(source, allDishes, limit = 4) {
+export function computeLocalSimilar(source, allDishes, limit = 4) {
   if (!source || !Array.isArray(allDishes)) return [];
   const srcSlug = String(source.slug || '').toLowerCase();
   const srcIngs = (source.ingredients || []).map((i) => (typeof i === 'string' ? i : i?.name || ''));

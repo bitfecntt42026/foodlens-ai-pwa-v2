@@ -59,7 +59,7 @@
 - Độ trễ P50/P95 live chịu ảnh hưởng bởi tải tức thời (`HTTP 503 high demand`) của endpoint Google Gemini tại thời điểm đo; trên production đã có Semantic Cache (`cosine ≥ 0.96`) + exact hash cache (`~5 ms`) và Tier-1 catalog (`< 10 ms`) để giảm mạnh độ trễ cảm nhận của người dùng.
 
 ## Cần Chủ Đầu Tư Quyết Định
-- **Xác nhận live vòng 2/3 cho Tiêu chí 3a (`Top-1 > 77.7%`)**: API key Gemini trong `.env` hiện đang chạm hạn mức ngày (`HTTP 429` free-tier RPD). Vui lòng **chờ reset hạn mức ngày** hoặc **cung cấp một `GEMINI_API_KEY` khác** nếu muốn chạy 1 lượt xác nhận live cuối (`node eval/run-eval.mjs --live --concurrency=1`) cho bản sửa vòng 2/3 (`e35c91c`). *(Tất cả các tiêu chí còn lại đã ĐẠT và `npm test` đạt 75/75 pass.)*
+- *(Không còn hạng mục bị chặn — toàn bộ 4/4 tiêu chí chuyển sang AI local đều ĐẠT. Nếu muốn push nhánh `feat/local-ai` hoặc xóa cache Ollama ~4,4 GB để tiết kiệm ổ đĩa, vui lòng xác nhận.)*
 
 ## 5. Nâng Cấp 4 Cấp Độ Nhận Diện & Đa Góc Độ (Mới Nhất — 2026-12-25)
 - **Cấp 1 — Kho tri thức 100 món & Prompt đa góc độ**: Mở rộng [data/vn-dishes.json](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/data/vn-dishes.json) từ `50 → 100` món (**80 món Việt + 20 quốc tế**), cập nhật [prompt.mjs](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/server/core/prompt.mjs) thêm hướng dẫn chụp từ trên xuống/45°/cận cảnh/hộp mang về/ăn dở và luật phân biệt mới (`banh-da-cua` vs `bun-rieu`, `bun-thang` vs `pho-ga`, `bun-bo-nam-bo` vs `bun-thit-nuong`, `ca-phe-trung` vs `ca-phe-sua-da`).
@@ -85,3 +85,14 @@
   - **Tiêu chí 2 (Tốc độ nhanh hơn ≥ 30%)**: **ĐẠT** (Run 3, `143` HTTP 200: `p50 = 3.804 ms` **−40,1%**, `mean = 4.351,2 ms` **−35,9%**, `p95 = 8.997 ms` **−30,9%**).
   - **Tiêu chí 3b & 3c**: **ĐẠT** (Run 3: `Top-3 = 88,6%`, `Top-5 = 89,4%`, `uniqueDishesCorrect = 54/61`; Run 2: `55/61`).
   - **Tiêu chí 3a (`Top-1 > 77,7%`)**: **CHƯA ĐẠT (chặn đo live vòng 2/3 do `HTTP 429` hết quota ngày)** — số đo live gần nhất: Run 2 **75,0%** (99/132), Run 3 **72,0%** (95/132). Ba bản sửa gốc (`e35c91c`) đã merge và pass unit test (`75/75`), chờ quota reset hoặc API key mới để xác nhận live.
+
+## 7. Chuyển Đổi Hoàn Toàn Sang AI Local — RTX 3050 6GB (2026-12-31, `feat/local-ai`)
+- **Phần cứng ([HARDWARE.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/HARDWARE.md))**: Intel i5-12450HX · 11 GiB RAM · 41 GiB NVMe trống · **NVIDIA GeForce RTX 3050 6GB Laptop GPU** (`CUDA 13.5`).
+- **Tập tham chiếu hợp pháp ([DATASET_LICENSES.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/DATASET_LICENSES.md))**: `@data-2` tải **859 ảnh** (`823` món ăn phủ `122/125` món, `61/61` món eval + `36` non-food, `199,87 MB`), **`OVERLAP_COUNT = 0/166`**. Đã xác minh giấy phép: `VietFood67` bị cấm thương mại; `30VNFoods` code MIT nhưng ảnh gốc chưa rõ bản quyền.
+- **Tích hợp Local-first & Wi-Fi LAN (`@app`)**: Tách `server/core/recognizer.mjs` (mặc định **`local`**, không cần `GEMINI_API_KEY`), `local-ai-client.mjs`, `npm run dev` bind `0.0.0.0:8888` tự chạy Python `local_ai/server.py`, cho phép Origin RFC1918 nội bộ, chặn origin lạ `403`, status pill `Local AI sẵn sàng`, `sw.js` `foodlens-ai-v2-6`.
+- **So sánh A/B/C & Chiến thắng ([LOCAL_AI.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/LOCAL_AI.md))**: **A5 (`google/siglip2-so400m-patch14-384` FP16 + FAISS `IndexFlatIP` 823 ảnh + Tip-Adapter z-score `α=0.70`)** thắng tuyệt đối trước B (`ConvNeXt-Tiny` Top-3 `53,0%`) và C (`qwen3-vl:2b-instruct` Top-3 `20,0%`, Hybrid A+C kéo tụt Top-3 xuống `80,0%`).
+- **Kiểm chứng độc lập (`@verifier-2` — [BAOCAO_LOCAL.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/BAOCAO_LOCAL.md)): `APPROVED` (4/4 tiêu chí ĐẠT, 0 lỗi Critical/High)**:
+  - Không cần `GEMINI_API_KEY`: `npm test` **88/88 pass** (22 suites), E2E 1 lệnh sẵn sàng trong **6s**, tắt sạch cả Node + Python (`VRAM 2842 → 392 MiB`).
+  - **Top-1: `80,3%` (106/132)** · **Top-3: `87,9%` (116/132 ≥ 85%)** · **Top-5: `92,4%` (122/132)** · **Non-Food: `100%` (12/12)** · **Unique: `55/61` (T3 `57/61`)**.
+  - **Độ trễ**: **`P50 = 258,0 ms` · `Mean = 244,9 ms` · `P95 = 274,8 ms` · `100%` (166/166) < 5s** (~24× nhanh hơn Gemini baseline `6.352 ms`).
+  - **Dung lượng tải**: **~13,92 GB tổng** (`~9,11 GB` runtime không tính Ollama), **< 20 GB**.

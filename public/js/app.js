@@ -237,14 +237,6 @@ async function handleFileSelection(file) {
 
 async function selectDishBySlug(slug, { previewSrc = '' } = {}) {
   if (!slug || state.busy) return;
-  // Guard pure local mode against accidental grounding calls
-  const provider = state.health.provider || 'local';
-  const hasGemini = Boolean(state.health.hasGeminiKey ?? state.health.hasApiKey);
-  if (useGrounding && !(hasGemini && (provider === 'gemini' || provider === 'hybrid'))) {
-    showNotice('Tra cứu Google Search chỉ khả dụng khi bật Gemini/Hybrid có GEMINI_API_KEY. Đang chạy Local AI ngoại tuyến.', 'info');
-    return;
-  }
-
   state.busy = true;
   renderLoadingSkeleton(els.resultContainer, 'Đang tải thông tin món ăn...');
   showNotice('');
@@ -745,6 +737,24 @@ async function init() {
     els.catalogCountLabel.textContent = `${state.health.catalogCount} món sẵn sàng ngoại tuyến`;
   }
   updateOnlineStatus();
+
+  // Poll /api/health briefly while Local AI warms up so status flips green automatically
+  if (state.health.ok && (state.health.provider || 'local') !== 'gemini' && !state.health.localAi?.ready) {
+    let attempts = 0;
+    const pollId = setInterval(async () => {
+      attempts += 1;
+      if (attempts > 15 || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        clearInterval(pollId);
+        return;
+      }
+      const next = await fetchHealth();
+      state.health = next;
+      updateOnlineStatus();
+      if (next.offline || next.localAi?.ready || (next.provider || 'local') === 'gemini') {
+        clearInterval(pollId);
+      }
+    }, 2000);
+  }
 }
 
 init();

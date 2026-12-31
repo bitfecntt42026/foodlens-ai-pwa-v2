@@ -453,4 +453,33 @@ describe('Local AI provider end-to-end (GEMINI_API_KEY empty)', () => {
     assert.ok(appSrc.includes('Local AI sẵn sàng'));
     assert.equal(appSrc.includes('.innerHTML'), false);
   });
+
+  it('regression: selectDishBySlug does not reference undeclared useGrounding and multi-dish matchedSlug hydrates', async () => {
+    const appSrc = fs.readFileSync(path.join(process.cwd(), 'public', 'js', 'app.js'), 'utf8');
+    const selectMatch = appSrc.match(/async function selectDishBySlug[\s\S]*?\n\}/);
+    assert.ok(selectMatch, 'selectDishBySlug function must exist in app.js');
+    assert.equal(selectMatch[0].includes('useGrounding'), false, 'selectDishBySlug must not reference undeclared useGrounding');
+
+    nextLocalStatus = 200;
+    nextLocalReply = makeLocalRecognizeResponse({
+      isMultiDish: true,
+      dishName: 'Mâm cơm Việt',
+      items: [
+        { dishName: 'Phở Bò', matchedSlug: 'pho-bo', calories: 0 },
+        { dishName: 'Gỏi Cuốn', matchedSlug: 'goi-cuon', calories: 0 },
+      ],
+    });
+    const res = await fetch(`${appBaseUrl}/api/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ base64: makeValidJpegBase64(0x55) }),
+    });
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.result.isMultiDish, true);
+    assert.equal(body.result.items.length, 2);
+    assert.equal(body.result.items[0].slug, 'pho-bo');
+    assert.equal(body.result.items[1].slug, 'goi-cuon');
+    assert.ok(body.result.calories > 0);
+  });
 });

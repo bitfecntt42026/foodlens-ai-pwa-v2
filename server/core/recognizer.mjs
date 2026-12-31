@@ -385,15 +385,17 @@ function hydrateLocalRawFromCatalog(raw) {
   const hydratedItems = Array.isArray(raw.items)
     ? raw.items.map((item) => {
         if (!item || typeof item !== 'object') return item;
+        const itemSlug = item.slug || item.matchedSlug || '';
         const itemDish =
-          getDishBySlug(item.slug) ||
-          matchDish(item.slug) ||
+          getDishBySlug(itemSlug) ||
+          matchDish(itemSlug) ||
           matchDish(item.dishName);
         if (!itemDish) return item;
         const itemCal = Number(item.calories);
         return {
           ...item,
           slug: itemDish.slug,
+          matchedSlug: itemDish.slug,
           dishName: item.dishName || itemDish.nameVi,
           servingSize: item.servingSize || itemDish.nutrition?.servingLabel || '1 phần',
           calories: Number.isFinite(itemCal) && itemCal > 0 ? itemCal : itemDish.nutrition?.calories || 0,

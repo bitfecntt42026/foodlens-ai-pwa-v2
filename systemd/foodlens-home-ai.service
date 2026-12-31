@@ -1,0 +1,24 @@
+[Unit]
+Description=FoodLens AI Home Server (Ollama VLM + Node HTTP gateway on 127.0.0.1:8890)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Bản tải về/foodlens-ai-pwa-v2
+Environment=OLLAMA_HOST=127.0.0.1:11434
+Environment=OLLAMA_MODELS=%h/Bản tải về/foodlens-ai-pwa-v2/models/ollama-models
+Environment=OLLAMA_KEEP_ALIVE=30m
+Environment=HOME_AI_HOST=127.0.0.1
+Environment=HOME_AI_PORT=8890
+Environment=LOCAL_AI_URL=http://127.0.0.1:8889
+Environment=OLLAMA_HOST_URL=http://127.0.0.1:11434
+EnvironmentFile=-%h/Bản tải về/foodlens-ai-pwa-v2/.env
+ExecStart=/usr/bin/env bash -lc 'OLLAMA_BIN="%h/Bản tải về/foodlens-ai-pwa-v2/models/ollama/bin/ollama"; "$OLLAMA_BIN" serve & OLLAMA_PID=$!; trap "kill $OLLAMA_PID 2>/dev/null || true" EXIT; for i in $(seq 1 20); do curl -sf http://127.0.0.1:11434/api/tags >/dev/null 2>&1 && break; sleep 0.5; done; exec node server/home-server.mjs'
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=default.target

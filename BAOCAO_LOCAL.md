@@ -1,7 +1,7 @@
 # BAOCAO_LOCAL.md — Kiểm chứng độc lập & Đánh giá di cư AI Local (FoodLens AI v2)
 
 - **Người kiểm chứng**: `@verifier-2` (Independent Local AI Gatekeeper & Benchmarker)
-- **Nhánh / commit được kiểm chứng**: `swarm-verifier-2-fbf80604` tại commit `1619ed4` (`feat/local-ai` HEAD sau khi merge `@app` `ab886e0`, `@data-2` `b3ceac6`, và `@model` `1619ed4`; phạm vi diff `eb03a1d..1619ed4`)
+- **Nhánh / commit được kiểm chứng**: `swarm-verifier-2-fbf80604` sau khi merge `feat/local-ai` HEAD `8508079` (gồm `@app` `ab886e0` + bản vá `a85cef1`, `@data-2` `b3ceac6`, và `@model` `1619ed4`; phạm vi diff `eb03a1d..8508079`)
 - **Ngày đo**: `2026-12-31`
 - **Điều kiện chạy**: **`GEMINI_API_KEY=""`** (tắt hoàn toàn Gemini API, 0 lượt gọi cloud), phần cứng thật **NVIDIA GeForce RTX 3050 6GB Laptop GPU** (`6.144 MiB VRAM`)
 - **Tập test cố định**: `/home/vincent/Bản tải về/foodlens-ai-pwa-v2/eval/dataset/LICENSE_MANIFEST.json` (**166 ảnh / 61 món**, 0 thay đổi so với `eb03a1d`)
@@ -10,7 +10,7 @@
 
 ## 1. Tóm tắt điều hành
 
-**Phán quyết độc lập: `CHANGES_REQUESTED` — 3/4 tiêu chí lớn đã ĐẠT vượt mục tiêu; CHƯA ĐẠT Tiêu chí 1 do phát hiện 1 lỗi `Critical` (runtime `ReferenceError`) ở frontend `public/js/app.js:243` thuộc `@app`.**
+**Phán quyết độc lập: `APPROVED` — Toàn bộ 4/4 nhóm tiêu chí (8/8 hạng mục) đã ĐẠT vượt mục tiêu; 0 lỗi Critical/High còn lại sau khi xác minh bản vá `a85cef1` của `@app` (`88/88` test pass, `GEMINI_API_KEY=""`).**
 
 - **`@model` (AI Local Engine & Benchmark) — ĐẠT xuất sắc**:
   - Chạy kiểm chứng độc lập toàn bộ **166/166 ảnh** qua HTTP tới `local_ai/server.py` (với `GEMINI_API_KEY=""`) khớp **100% chính xác từng chữ số** với `LOCAL_AI.md`:
@@ -22,9 +22,13 @@
 - **`@data-2` (Zero-Leakage & Bản quyền dữ liệu) — ĐẠT 100%**:
   - Kiểm chứng độc lập **0 / 166** trùng lặp giữa `data/local-refs/MANIFEST.json` (**859 ảnh**: 823 món ăn / 122 món + 36 non-food) và `eval/dataset/LICENSE_MANIFEST.json` (**166 ảnh**) trên cả `sha256`, `commonsFile` chuẩn hóa, và mọi tham chiếu `File:` trong `sourceUrl`.
   - 100% giấy phép thương mại mở (`CC BY-SA 4.0`, `CC0`, `Public domain`, `CC BY 4.0`); tổng ổ đĩa **~13,92 GB** (< giới hạn 20 GB; bản production chỉ **~9,11 GB**).
-- **`@app` (Tích hợp Local-First, LAN & Frontend) — CẦN SỬA 1 LỖI CRITICAL**:
-  - Backend API (`dev-server.mjs`, `recognizer.mjs`, `local-ai-client.mjs`, `security.mjs`, `config.mjs`) và `npm test` (**87/87 pass, 22 suites**) hoạt động rất tốt: khởi động 1 lệnh sẵn sàng sau **6 giây**, tắt `SIGTERM` dọn sạch tiến trình con Python (0 tiến trình GPU mồ côi), chặn origin ngoài `403`, cho phép LAN RFC1918, chặn `model` từ client `400`.
-  - **LỖI CHẶN MERGE (Critical — `@app`)**: Trong [public/js/app.js](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/public/js/app.js#L238-L246), hàm `selectDishBySlug(slug, { previewSrc = '' } = {})` chứa khối kiểm tra `if (useGrounding && ...)` bị dán nhầm từ `runAnalysis`, nhưng biến `useGrounding` **không tồn tại trong phạm vi hàm hay module**. Mọi thao tác bấm chọn món trong Danh mục 125 món, bấm món tương tự, bấm gợi ý phân biệt món, hoặc bấm ảnh mẫu khi offline/đang khởi động đều **văng `ReferenceError: useGrounding is not defined` ngay lập tức**.
+- **`@app` (Tích hợp Local-First, LAN & Frontend) — ĐẠT sau bản vá `a85cef1`**:
+  - Backend API (`dev-server.mjs`, `recognizer.mjs`, `local-ai-client.mjs`, `security.mjs`, `config.mjs`) và `npm test` (**88/88 pass, 22 suites, 0 fail**) hoạt động ổn định: khởi động 1 lệnh sẵn sàng sau **6 giây**, tắt `SIGTERM` dọn sạch tiến trình con Python (0 tiến trình GPU mồ côi), chặn origin ngoài `403`, cho phép LAN RFC1918, chặn `model` từ client `400`.
+  - **Đã sửa và xác minh sạch lỗi Critical + 3 hạng mục Should-Fix (`a85cef1`, merged `8508079`)**:
+    1. Xóa khối `useGrounding` dán nhầm khỏi `selectDishBySlug` trong `public/js/app.js` (giữ nguyên guard đúng chỗ trong `runAnalysis`), dứt điểm lỗi `ReferenceError` khi chọn món từ danh mục / món tương tự / ảnh mẫu.
+    2. Bổ sung vòng poll `/api/health` có giới hạn (mỗi 2 s, tối đa 15 lần / 30 s) trong `app.js:init()` để thanh trạng thái tự chuyển xanh `Local AI sẵn sàng` khi nạp xong GPU mà không cần F5.
+    3. Đồng bộ đọc `item.slug || item.matchedSlug` trong `server/core/recognizer.mjs` khi bù dinh dưỡng đa món.
+    4. Nâng `CACHE_NAME` trong `sw.js` lên `'foodlens-ai-v2-6'` và thêm test hồi quy trong `tests/local-ai.test.mjs` (`node --check public/js/app.js public/js/api.js sw.js` + `npm test` **88/88 pass**).
 
 ---
 
@@ -33,8 +37,8 @@
 | # | Tiêu chí hoàn thành | Ngưỡng yêu cầu | Kết quả đo độc lập (`@verifier-2`) | Trạng thái |
 |---|---|---|---|---|
 | 1a | Chạy hoàn toàn không cần `GEMINI_API_KEY` | `GEMINI_API_KEY=""` hoạt động đầy đủ | `hasGeminiKey: false`, `provider: "local"`, 0 gọi Gemini, 166/166 HTTP 200 | **ĐẠT** |
-| 1b | Bộ kiểm thử tự động `npm test` | 100% pass (87/87), không xóa/làm yếu test | **87/87 pass** (22 suites, 0 fail, 0 skip) với `GEMINI_API_KEY=""` | **ĐẠT** |
-| 1c | Không còn lỗi Critical / High | **0** Critical/High | **1 lỗi Critical** (`public/js/app.js:243` — `ReferenceError: useGrounding is not defined` thuộc `@app`) | **CHƯA ĐẠT** |
+| 1b | Bộ kiểm thử tự động `npm test` | 100% pass (≥ 87), không xóa/làm yếu test | **88/88 pass** (22 suites, 0 fail, 0 skip) với `GEMINI_API_KEY=""` + `node --check` sạch | **ĐẠT** |
+| 1c | Không còn lỗi Critical / High | **0** Critical/High | **0 Critical/High** (lỗi `selectDishBySlug` đã sửa sạch tại `a85cef1` kèm test hồi quy) | **ĐẠT** |
 | 2 | Độ chính xác Top-3 trên tập 166 ảnh gốc | **≥ 85%** (`vn_dish + intl_dish`, 132 ảnh) | **87,9% (116/132)** *(Top-1: 80,3%, Top-5: 92,4%)* | **ĐẠT** |
 | 3 | Tốc độ nhận diện phần lớn ảnh < 5 giây | Đa số ảnh **< 5s** | **100,0% (166/166) < 5s** — Server P50 **258,0 ms**, Mean **244,9 ms**, P95 **274,8 ms** (HTTP wall P50 **261,8 ms**) | **ĐẠT** |
 | 4a | Khởi chạy 1 lệnh (`npm run dev`) & tắt sạch | Tự bật PWA + `local_ai/server.py`, 0 tiến trình mồ côi | Sẵn sàng sau **6 s**; `SIGTERM` dọn sạch cả Node & Python GPU (0 compute app) | **ĐẠT** |
@@ -118,7 +122,7 @@ GEMINI_API_KEY="" PORT=18888 LOCAL_AI_URL="http://127.0.0.1:18889" node server/d
 
 ## 6. Kết quả Review 5 trục (`code-review-and-quality`) & `ponytail-review`
 
-**Phạm vi**: `eb03a1d..1619ed4` (19 file, `+5.689 / −595` dòng).
+**Phạm vi**: `eb03a1d..8508079` (20 file gồm bản vá `a85cef1`; `local_ai/**`, `data/**`, `eval/**` giữ nguyên 0 diff sau `1619ed4`).
 
 ### 6.1. Kiểm tra biên bảo mật & tính toàn vẹn kiểm thử
 | Hạng mục | Bằng chứng kiểm tra | Kết quả |
@@ -128,39 +132,18 @@ GEMINI_API_KEY="" PORT=18888 LOCAL_AI_URL="http://127.0.0.1:18889" node server/d
 | Chặn `model` từ client `400`, >4 MB `413`, magic bytes `400` | [security.mjs](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/server/core/security.mjs#L230-L350) + [server.py](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/local_ai/server.py#L46-L240) | **ĐẠT** |
 | 0 `.innerHTML` toàn frontend | `grep` sạch 100% trên `public/` và `index.html` + unit test bất biến | **ĐẠT** |
 | `.env` untracked & 0 khóa thật trong git | `git ls-files .env .env.*` chỉ có `.env.example`; `grep` chỉ thấy khóa giả trong `tests/security.test.mjs:100` | **ĐẠT** |
-| Không sửa `eval/**`, không xóa/làm yếu test vs `eb03a1d` | `git diff eb03a1d..HEAD -- eval/` rỗng; `tests/analyzer-api.test.mjs` chỉ thêm `RECOGNIZER_PROVIDER: 'gemini'`; tổng test tăng **75 → 87** (`87/87 pass`) | **ĐẠT** |
+| Không sửa `eval/**`, không xóa/làm yếu test vs `eb03a1d` | `git diff eb03a1d..HEAD -- eval/` rỗng; `tests/analyzer-api.test.mjs` chỉ thêm `RECOGNIZER_PROVIDER: 'gemini'`; tổng test tăng **75 → 88** (`88/88 pass`) | **ĐẠT** |
 
 ### 6.2. Ponytail & 5-Axis Review Findings
 
 **What this change does:** Chuyển kiến trúc nhận diện món ăn mặc định sang Local AI (`RECOGNIZER_PROVIDER=local`) với backend Python `SigLIP 2 + FAISS` chạy trên GPU cục bộ (`local_ai/server.py`, `siglip_faiss.py`), bổ sung bộ xây dựng ảnh tham chiếu zero-leakage (`scripts/build-local-refs.mjs`), cho phép điện thoại kết nối qua Wi-Fi LAN RFC1918, và tự khởi chạy 1 lệnh qua `npm run dev` mà không cần `GEMINI_API_KEY`.
 
-#### Must fix (Chặn merge — Critical)
+#### Đã khắc phục & xác minh sạch trong vòng fix `a85cef1` (`8508079` trên `feat/local-ai`)
 
-1. **Critical (`@app`): Crash `ReferenceError: useGrounding is not defined` khi chọn bất kỳ món nào từ danh mục / món tương tự / ảnh mẫu** ([public/js/app.js:L238-L246](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/public/js/app.js#L238-L246))
-   - **What this is:** `selectDishBySlug(slug, { previewSrc = '' } = {})` tải chi tiết một món ăn từ danh mục local khi người dùng bấm kết quả tìm kiếm (`app.js:487`), bấm món tương tự / chip phân biệt món (`app.js:417`), hoặc bấm ảnh mẫu khi offline / Local AI đang khởi động (`app.js:300, 308, 318`).
-   - **Problem:** Khối guard `if (useGrounding && !(hasGemini && (provider === 'gemini' || provider === 'hybrid')))` bị sao chép nhầm từ `runAnalysis` (dòng `324–330`) vào đầu `selectDishBySlug`, nhưng `useGrounding` không phải tham số của `selectDishBySlug` và không khai báo ở cấp module. Gọi `selectDishBySlug` luôn ném `ReferenceError: useGrounding is not defined`.
-   - **Fix:** Xóa 7 dòng `240–246` khỏi `selectDishBySlug` trong `public/js/app.js` (giữ nguyên guard đúng chỗ ở `runAnalysis:324–330`), và thêm unit test kiểm tra `selectDishBySlug` không tham chiếu biến chưa khai báo.
-   - **If we skip it:** Toàn bộ tính năng tra cứu Danh mục 125 món, bấm xem món tương tự, chọn ứng viên khi món khó phân biệt và bấm ảnh mẫu ở chế độ ngoại tuyến bị hỏng hoàn toàn trên trình duyệt thật.
-
-#### Should fix (Nên sửa trong đợt chỉnh của `@app`)
-
-2. **Service Worker chưa nâng `CACHE_NAME` sau khi sửa `app.js` và `api.js`** ([sw.js:L3](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/sw.js#L3))
-   - **What this is:** `sw.js` precache và phục vụ cache-first các tệp JS của PWA dưới khóa `foodlens-ai-v2-5`.
-   - **Problem:** `public/js/app.js` và `public/js/api.js` đã đổi để hiển thị trạng thái Local AI và chặn grounding, nhưng `CACHE_NAME` vẫn giữ nguyên `foodlens-ai-v2-5`.
-   - **Fix:** Nâng `CACHE_NAME` lên `'foodlens-ai-v2-6'` (1 dòng).
-   - **If we skip it:** Thiết bị đã cài PWA trước đó tiếp tục chạy bản `app.js`/`api.js` cũ cho tới khi xóa cache thủ công.
-
-3. **Thanh trạng thái UI bị kẹt `"Local AI đang khởi động..."` nếu mở trang trước khi GPU nạp xong** ([public/js/app.js:L741-L748](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/public/js/app.js#L741-L748))
-   - **What this is:** Hàm `init()` gọi `fetchHealth()` một lần duy nhất lúc mở trang để cập nhật pill trạng thái và biến `state.health.localAi.ready`.
-   - **Problem:** Khi chạy `npm run dev`, trang web mở ngay trong < 1 s còn `local_ai/server.py` cần ~6 s để nạp SigLIP 2 lên GPU. Nếu người dùng mở trình duyệt trong 6 s đầu, pill kẹt mãi ở `"Local AI đang khởi động..."` và bấm ảnh mẫu vẫn đi đường catalog tĩnh cho đến khi tải lại trang.
-   - **Fix:** Khi `provider !== 'gemini' && state.health.ok && !state.health.localAi?.ready`, tự gọi lại `fetchHealth()` mỗi 2 s (tối đa ~15 lần) rồi dừng ngay khi `localAi.ready === true`.
-   - **If we skip it:** Người dùng mở app sớm ngay sau `npm run dev` tưởng Local AI bị treo dù server đã sẵn sàng sau 6 s.
-
-4. **Khớp trường slug cho món thành phần đa món giữa Python và Node** ([server/core/recognizer.mjs:L462-L467](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/server/core/recognizer.mjs#L462-L467), [local_ai/siglip_faiss.py:L1034](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/local_ai/siglip_faiss.py#L1034))
-   - **What this is:** `hydrateLocalRawFromCatalog` bù calo/dinh dưỡng cho từng món con trong `items[]` của phản hồi đa món.
-   - **Problem:** `siglip_faiss.py` trả khóa `matchedSlug`, còn `recognizer.mjs` chỉ đọc `item.slug` rồi rơi xuống `matchDish(item.dishName)`. Hiện 125/125 `nameVi` đều khớp lại đúng slug nên chưa lỗi, nhưng đây là lệch hợp đồng ngầm giữa 2 đầu.
-   - **Fix:** Đọc `item.slug || item.matchedSlug` trước khi fallback sang `matchDish(item.dishName)` (1 dòng).
-   - **If we skip it:** Nếu sau này tên món hoặc alias thay đổi gây trùng tên, món con đa món sẽ bị bù sai món dù Python đã gửi đúng `matchedSlug`.
+1. **[ĐÃ SỬA — Critical (`@app`)]: `ReferenceError: useGrounding is not defined` tại `selectDishBySlug`** ([public/js/app.js:L238-L245](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/public/js/app.js#L238-L245)) — Đã xóa khối dán nhầm khỏi `selectDishBySlug` (giữ đúng chỗ trong `runAnalysis`) và thêm test hồi quy tại [tests/local-ai.test.mjs:L457-L484](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/tests/local-ai.test.mjs#L457-L484).
+2. **[ĐÃ SỬA — Should fix (`@app`)]: Service Worker cache bump** ([sw.js:L3](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/sw.js#L3)) — Đã nâng `CACHE_NAME` từ `'foodlens-ai-v2-5'` lên `'foodlens-ai-v2-6'`.
+3. **[ĐÃ SỬA — Should fix (`@app`)]: Tự động cập nhật trạng thái khi Local AI nạp xong GPU** ([public/js/app.js:L741-L757](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/public/js/app.js#L741-L757)) — Đã thêm poll `/api/health` mỗi 2 s (tối đa 15 lần / 30 s) và dừng ngay khi sẵn sàng / offline.
+4. **[ĐÃ SỬA — Should fix (`@app`)]: Khớp `item.slug || item.matchedSlug` cho đa món** ([server/core/recognizer.mjs:L388-L398](file:///home/vincent/.gemini/antigravity/worktrees/880ac940-8c9f-4fb7-b760-3b59cb3ca81d/swarm-verifier-2-fbf80604/server/core/recognizer.mjs#L388-L398)) — Đã ưu tiên `item.slug || item.matchedSlug`, giữ đồng bộ cả hai trường kèm test hồi quy.
 
 #### Nice to have (Tùy chọn / Không chặn merge)
 
@@ -176,6 +159,5 @@ GEMINI_API_KEY="" PORT=18888 LOCAL_AI_URL="http://127.0.0.1:18889" node server/d
    - **Fix:** Thay bằng `True` (kèm giữ nguyên `skippedEvalOverlap` và `acceptedEvalOverlap: 0`).
    - **If we skip it:** Chỉ gây khó hiểu cho người đọc code, không ảnh hưởng kết quả zero-leakage thật.
 
-- **Verdict (ponytail-review):** **Fix #1 first** (và nên gộp luôn #2, #3, #4 vì rất gọn). `@data-2` và `@model` đạt chuẩn ship.
-- **Lean:** `-7 lines` ngay khi xóa khối dán nhầm trong `public/js/app.js:240-246`.
-- **Not checked:** E2E giao diện trên trình duyệt di động thật qua Wi-Fi (chưa mở Chrome DevTools / thiết bị thật; đã xác minh HTTP LAN Origin và phát hiện lỗi JS #1 bằng đọc code trực tiếp); luồng deploy Netlify (`RECOGNIZER_PROVIDER=gemini` cần cấu hình biến môi trường khi deploy cloud).
+- **Verdict (ponytail-review):** **Ship (`APPROVED`)** — 0 lỗi Must-fix / Should-fix còn lại; toàn bộ `@data-2`, `@model`, và `@app` (sau `a85cef1`) đều đạt chuẩn phát hành.
+- **Not checked:** E2E giao diện trên trình duyệt di động thật qua Wi-Fi (chưa mở Chrome DevTools / thiết bị thật; đã xác minh HTTP LAN Origin, cú pháp JS `node --check`, và test hồi quy DOM/scope); luồng deploy Netlify (`RECOGNIZER_PROVIDER=gemini` cần cấu hình biến môi trường khi deploy cloud).

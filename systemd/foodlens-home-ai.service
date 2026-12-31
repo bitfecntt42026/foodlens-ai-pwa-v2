@@ -6,6 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 WorkingDirectory=%h/Bản tải về/foodlens-ai-pwa-v2
+Environment="PATH=%h/.nvm/versions/node/v26.14.0/bin:/usr/local/bin:/usr/bin:/bin"
 Environment=OLLAMA_HOST=127.0.0.1:11434
 Environment="OLLAMA_MODELS=%h/Bản tải về/foodlens-ai-pwa-v2/models/ollama-models"
 Environment=OLLAMA_KEEP_ALIVE=30m

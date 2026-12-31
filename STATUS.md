@@ -59,7 +59,9 @@
 - Độ trễ P50/P95 live chịu ảnh hưởng bởi tải tức thời (`HTTP 503 high demand`) của endpoint Google Gemini tại thời điểm đo; trên production đã có Semantic Cache (`cosine ≥ 0.96`) + exact hash cache (`~5 ms`) và Tier-1 catalog (`< 10 ms`) để giảm mạnh độ trễ cảm nhận của người dùng.
 
 ## Cần Chủ Đầu Tư Quyết Định
-- *(Không còn hạng mục bị chặn — toàn bộ 4/4 tiêu chí chuyển sang AI local đều ĐẠT. Nếu muốn push nhánh `feat/local-ai` hoặc xóa cache Ollama ~4,4 GB để tiết kiệm ổ đĩa, vui lòng xác nhận.)*
+- **Phê duyệt deploy công khai & Tailscale Funnel (Nhánh `feat/web-hybrid-ai`)**:
+  1. **Deploy công khai web lên Netlify** (`https://foodlens-ai-pwa-bitfe.netlify.app`) — bản Hybrid chạy model `66,71 MB` ngay trong trình duyệt + dữ liệu tĩnh 125 món (`GEMINI_API_KEY` tắt mặc định).
+  2. **Bật Tailscale Funnel (tùy chọn cho máy ở nhà)**: cần `sudo` cài Tailscale + đăng nhập tài khoản Tailscale để mở duy nhất cổng `8890` (`./scripts/setup-tailscale-funnel.sh on`). Không bắt buộc để web hoạt động.
 
 ## 5. Nâng Cấp 4 Cấp Độ Nhận Diện & Đa Góc Độ (Mới Nhất — 2026-12-25)
 - **Cấp 1 — Kho tri thức 100 món & Prompt đa góc độ**: Mở rộng [data/vn-dishes.json](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/data/vn-dishes.json) từ `50 → 100` món (**80 món Việt + 20 quốc tế**), cập nhật [prompt.mjs](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/server/core/prompt.mjs) thêm hướng dẫn chụp từ trên xuống/45°/cận cảnh/hộp mang về/ăn dở và luật phân biệt mới (`banh-da-cua` vs `bun-rieu`, `bun-thang` vs `pho-ga`, `bun-bo-nam-bo` vs `bun-thit-nuong`, `ca-phe-trung` vs `ca-phe-sua-da`).
@@ -96,3 +98,14 @@
   - **Top-1: `80,3%` (106/132)** · **Top-3: `87,9%` (116/132 ≥ 85%)** · **Top-5: `92,4%` (122/132)** · **Non-Food: `100%` (12/12)** · **Unique: `55/61` (T3 `57/61`)**.
   - **Độ trễ**: **`P50 = 258,0 ms` · `Mean = 244,9 ms` · `P95 = 274,8 ms` · `100%` (166/166) < 5s** (~24× nhanh hơn Gemini baseline `6.352 ms`).
   - **Dung lượng tải**: **~13,92 GB tổng** (`~9,11 GB` runtime không tính Ollama), **< 20 GB**.
+
+## 8. Đưa App Lên Web: AI Trình Duyệt (WebGPU/WASM) + Máy Ở Nhà Dự Phòng (2026-12-31, `feat/web-hybrid-ai`)
+- **Model trình duyệt (`@model-2`, [BROWSER_MODEL.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/BROWSER_MODEL.md))**: `google/siglip2-base-patch16-384` **`q4f16`** (`52,66 MB`, HF CDN `CORS *`) + `public/models/foodlens-prototypes.{bin,json}` (`1,55 MB`) + ORT WASM (~12,5 MB) = **`66,71 MB` lần đầu** (**< 150 MB**), **0/166** trùng lặp.
+- **Web Worker & UI (`@web`)**: `onnxruntime-web@1.21.0` (`WebGPU → WASM`), lưu cache `foodlens-browser-ai-v1` (bảo toàn qua các bản `sw.js` `v2-8`), ngăn `"Máy ở nhà (Dự phòng)"` không lưu mật khẩu vào `localStorage`, **`0 .innerHTML`**, Gemini tắt mặc định.
+- **Máy ở nhà (`@server`, [HOME_SERVER.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/HOME_SERVER.md))**: Ollama `v0.40.26` + **`gemma3:4b`** (`3,2 GB`, `127.0.0.1:11434`), `server/home-server.mjs` (`127.0.0.1:8890`, `503` fail-closed, `timingSafeEqual`, rate limit `429`, ≤ 4 MB `413`, magic bytes `400`, không lưu ảnh), `systemd/foodlens-home-ai.service` (`systemd-analyze` 0 lỗi/0 cảnh báo), AC sleep `'nothing'`, `scripts/setup-tailscale-funnel.sh`.
+- **Kiểm chứng độc lập (`@verifier-3` — [BAOCAO_WEB_HYBRID.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/BAOCAO_WEB_HYBRID.md), [DEPLOY.md](file:///home/vincent/B%E1%BA%A3n%20t%E1%BA%A3i%20v%E1%BB%81/foodlens-ai-pwa-v2/DEPLOY.md)): `APPROVED`**:
+  - `GEMINI_API_KEY="" npm test`: **108/108 pass** (27 suites, 0 lỗi).
+  - **166/166 exact Python-vs-JS `scoreEmbedding()` parity** (sai lệch tối đa `0,00010`).
+  - **Đường 1 — Chỉ trình duyệt (máy ở nhà tắt)**: Top-1 **66,7%**, Top-3 **80,3%**, Top-5 **84,1%**, Non-Food **100% (12/12)**.
+  - **Đường 2 — Hybrid (`Trình duyệt q4f16 → Máy ở nhà A5`)**: **Top-1 `80,3%` (106/132)** · **Top-3 `87,9%` (116/132 ≥ 85% ĐẠT)** · **Top-5 `92,4%`** · **Non-Food `100%`** · P50 `2.043 ms` / P95 `2.626 ms`.
+  - *(Chờ người dùng xác nhận deploy công khai Netlify & Tailscale Funnel.)*

@@ -180,6 +180,17 @@
 
         <div id="capture-notice" class="notice" role="status" aria-live="polite" hidden></div>
 
+        <!-- In-Browser AI Model Download / Cache Progress -->
+        <div id="browser-ai-progress" class="model-progress" role="status" aria-live="polite" hidden>
+          <div class="model-progress-head">
+            <strong id="browser-ai-progress-title">AI Trình duyệt (WebGPU/WASM)</strong>
+            <span id="browser-ai-progress-meta"></span>
+          </div>
+          <div class="model-progress-track" aria-hidden="true">
+            <div id="browser-ai-progress-bar" class="model-progress-bar"></div>
+          </div>
+        </div>
+
         <!-- Privacy Notice -->
         <div class="privacy-note">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -188,6 +199,46 @@
           </svg>
           <span>Ảnh được nén tối đa 896px (xóa sạch EXIF/GPS) ngay trên thiết bị; máy chủ không lưu trữ ảnh người dùng.</span>
         </div>
+
+        <!-- Collapsible Home Server Fallback Drawer -->
+        <details id="home-server-drawer" class="home-drawer">
+          <summary class="home-drawer-summary">
+            <span>Máy ở nhà (Dự phòng)</span>
+            <span id="home-server-summary-badge" class="home-drawer-state">Tắt</span>
+          </summary>
+          <div class="home-drawer-body">
+            <p class="home-drawer-desc">
+              Không bắt buộc. AI trình duyệt luôn chạy trước; chỉ gọi máy ở nhà khi độ tin cậy thấp hoặc khi bạn nhấn hỏi lại. Mật khẩu không lưu vào <code>localStorage</code>.
+            </p>
+            <label class="home-field-label" for="home-server-url">URL máy ở nhà</label>
+            <input
+              id="home-server-url"
+              class="text-input"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              placeholder="https://ten-may-cua-ban.trycloudflare.com"
+            />
+            <label class="home-field-label" for="home-server-password">Mật khẩu truy cập</label>
+            <input
+              id="home-server-password"
+              class="text-input"
+              type="password"
+              autocomplete="off"
+              placeholder="Nhập mật khẩu máy ở nhà"
+            />
+            <label class="home-remember-label">
+              <input id="home-server-remember" type="checkbox" />
+              <span>Chỉ nhớ trong phiên tab này (sessionStorage)</span>
+            </label>
+            <div class="home-drawer-actions">
+              <button id="btn-home-save" class="btn btn-primary btn-sm" type="button">Lưu cấu hình</button>
+              <button id="btn-home-test" class="btn btn-sm" type="button">Kiểm tra kết nối</button>
+              <button id="btn-home-clear" class="btn btn-ghost btn-sm" type="button">Xóa</button>
+            </div>
+            <p id="home-server-status" class="home-status-msg" role="status" aria-live="polite" hidden></p>
+          </div>
+        </details>
 
         <!-- 3 Offline Sample Cards -->
         <div class="section-label">

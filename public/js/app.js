@@ -10,11 +10,21 @@ import {
   fetchDishBySlug,
   fetchDishes,
   fetchHealth,
+  loadOfflineCatalog,
   submitFeedback,
 } from './api.js';
 import { analyzeImageBlur } from './blur-check.js';
+import { analyzeInBrowser, getBrowserAiStatus } from './browser-ai.js';
 import { CameraController } from './camera.js';
 import { clearHistory, loadHistory, saveHistoryItem } from './history.js';
+import {
+  analyzeWithHybridFallback,
+  checkHomeServerHealth,
+  clearHomeServerConfig,
+  getHomeServerConfig,
+  isHomeServerConfigured,
+  setHomeServerConfig,
+} from './home-ai-client.js';
 import { compressImageSource, createHistoryThumbnail, formatBytes } from './image-utils.js';
 import {
   renderAnalysisResult,
@@ -97,6 +107,22 @@ const els = {
   resultContainer: document.getElementById('result-container'),
   historyList: document.getElementById('history-list'),
   btnClearHistory: document.getElementById('btn-clear-history'),
+
+  // In-browser model progress
+  aiProgress: document.getElementById('browser-ai-progress'),
+  aiProgressTitle: document.getElementById('browser-ai-progress-title'),
+  aiProgressMeta: document.getElementById('browser-ai-progress-meta'),
+  aiProgressBar: document.getElementById('browser-ai-progress-bar'),
+
+  // Home Server fallback drawer
+  homeSummaryBadge: document.getElementById('home-server-summary-badge'),
+  homeUrlInput: document.getElementById('home-server-url'),
+  homePasswordInput: document.getElementById('home-server-password'),
+  homeRememberCheck: document.getElementById('home-server-remember'),
+  btnHomeSave: document.getElementById('btn-home-save'),
+  btnHomeTest: document.getElementById('btn-home-test'),
+  btnHomeClear: document.getElementById('btn-home-clear'),
+  homeStatusMsg: document.getElementById('home-server-status'),
 };
 
 const camera = new CameraController(els.videoEl);
@@ -113,16 +139,85 @@ function showNotice(message, type = 'info') {
   els.captureNotice.className = `notice ${type}`;
 }
 
+function hasReadyServerBackend() {
+  if (!state.health.ok || state.health.offline) return false;
+  const provider = state.health.provider || 'local';
+  const localReady = Boolean(state.health.localAi?.ready);
+  const hasGemini = Boolean(state.health.hasGeminiKey ?? state.health.hasApiKey);
+  if (provider === 'local') return localReady;
+  if (provider === 'hybrid') return localReady || hasGemini;
+  if (provider === 'gemini') return hasGemini;
+  return false;
+}
+
+function shouldUseBrowserAi() {
+  return !hasReadyServerBackend();
+}
+
+function updateModelProgressUi(progress) {
+  if (!els.aiProgress || !progress) return;
+  els.aiProgress.hidden = false;
+  const pct = Math.max(0, Math.min(100, Number(progress.percent) || 0));
+  if (els.aiProgressBar) els.aiProgressBar.style.width = `${pct}%`;
+
+  if (progress.phase === 'cached') {
+    if (els.aiProgressTitle) els.aiProgressTitle.textContent = 'AI Trình duyệt sẵn sàng';
+    if (els.aiProgressMeta) els.aiProgressMeta.textContent = 'Đã lưu bộ nhớ đệm — lần sau tức thì';
+  } else if (progress.phase === 'download') {
+    if (els.aiProgressTitle) els.aiProgressTitle.textContent = 'Đang tải mô hình AI...';
+    const loaded = progress.loadedMB ?? '0.0';
+    const total = progress.totalMB ?? '?';
+    if (els.aiProgressMeta) els.aiProgressMeta.textContent = `${loaded} / ${total} MB (${pct}%)`;
+  } else if (progress.phase === 'init') {
+    if (els.aiProgressTitle) els.aiProgressTitle.textContent = 'Đang khởi tạo WebGPU / WASM...';
+    if (els.aiProgressMeta) els.aiProgressMeta.textContent = `${pct}%`;
+  } else if (progress.message && els.aiProgressTitle) {
+    els.aiProgressTitle.textContent = progress.message;
+    if (els.aiProgressMeta) els.aiProgressMeta.textContent = '';
+  }
+}
+
+function syncHomeDrawerUi() {
+  const cfg = getHomeServerConfig();
+  const configured = isHomeServerConfigured(cfg);
+  if (els.homeSummaryBadge) {
+    els.homeSummaryBadge.textContent = configured ? 'Đã bật' : 'Tắt';
+    els.homeSummaryBadge.classList.toggle('configured', configured);
+  }
+  if (els.homeUrlInput && !els.homeUrlInput.value && cfg.url) {
+    els.homeUrlInput.value = cfg.url;
+  }
+  if (els.homeRememberCheck) {
+    els.homeRememberCheck.checked = Boolean(cfg.rememberInSession);
+  }
+}
+
+function setHomeStatus(message, type = '') {
+  if (!els.homeStatusMsg) return;
+  if (!message) {
+    els.homeStatusMsg.hidden = true;
+    els.homeStatusMsg.textContent = '';
+    els.homeStatusMsg.className = 'home-status-msg';
+    return;
+  }
+  els.homeStatusMsg.hidden = false;
+  els.homeStatusMsg.textContent = message;
+  els.homeStatusMsg.className = type ? `home-status-msg ${type}` : 'home-status-msg';
+}
+
 function updateOnlineStatus() {
   const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
   const provider = state.health.provider || 'local';
   const localReady = Boolean(state.health.localAi?.ready);
   const hasGemini = Boolean(state.health.hasGeminiKey ?? state.health.hasApiKey);
+  const browserStatus = getBrowserAiStatus();
 
   els.offlineBanner.hidden = !isOffline;
   if (isOffline) {
-    els.statusDot.className = 'status-dot warn';
-    els.statusText.textContent = 'Ngoại tuyến · Danh mục sẵn sàng';
+    els.statusDot.className = browserStatus.cached ? 'status-dot live' : 'status-dot warn';
+    els.statusText.textContent = browserStatus.cached
+      ? 'Ngoại tuyến · AI Trình duyệt sẵn sàng'
+      : 'Ngoại tuyến · Danh mục sẵn sàng';
   } else if (provider === 'local' && localReady) {
     els.statusDot.className = 'status-dot live';
     els.statusText.textContent = 'Local AI sẵn sàng';
@@ -132,9 +227,15 @@ function updateOnlineStatus() {
   } else if (provider === 'gemini' && hasGemini) {
     els.statusDot.className = 'status-dot live';
     els.statusText.textContent = 'AI Live sẵn sàng';
-  } else if (provider !== 'gemini' && state.health.ok && !localReady) {
-    els.statusDot.className = 'status-dot warn';
-    els.statusText.textContent = 'Local AI đang khởi động...';
+  } else if (browserStatus.provider === 'browser-webgpu') {
+    els.statusDot.className = 'status-dot live';
+    els.statusText.textContent = 'AI Trình duyệt · WebGPU';
+  } else if (browserStatus.provider === 'browser-wasm') {
+    els.statusDot.className = 'status-dot live';
+    els.statusText.textContent = 'AI Trình duyệt · WASM';
+  } else if (shouldUseBrowserAi()) {
+    els.statusDot.className = 'status-dot ready';
+    els.statusText.textContent = 'AI Trình duyệt sẵn sàng';
   } else {
     els.statusDot.className = 'status-dot ready';
     els.statusText.textContent = 'Chế độ Danh mục / Mẫu';
@@ -302,7 +403,7 @@ async function handleSampleClick(slug) {
   }
 }
 
-async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
+async function runAnalysis({ useGrounding = false, userHint = '', forceHome = false } = {}) {
   if (!state.currentImage || state.busy) return;
 
   // If preview is only a sample slug without base64 (e.g., offline sample), load via catalog
@@ -313,11 +414,11 @@ async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
     return;
   }
 
-  // Guard pure local mode against accidental grounding calls
+  // Guard pure local / browser mode against accidental grounding calls (Gemini OFF by default)
   const provider = state.health.provider || 'local';
   const hasGemini = Boolean(state.health.hasGeminiKey ?? state.health.hasApiKey);
   if (useGrounding && !(hasGemini && (provider === 'gemini' || provider === 'hybrid'))) {
-    showNotice('Tra cứu Google Search chỉ khả dụng khi bật Gemini/Hybrid có GEMINI_API_KEY. Đang chạy Local AI ngoại tuyến.', 'info');
+    showNotice('Tra cứu Google Search chỉ khả dụng khi bật Gemini/Hybrid có GEMINI_API_KEY.', 'info');
     return;
   }
 
@@ -326,11 +427,16 @@ async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
   if (els.btnBlurProceed) els.btnBlurProceed.disabled = true;
   els.blurWarning.hidden = true;
 
-  const stage1Msg = useGrounding
-    ? 'Bước 1/3: Tối ưu ảnh & chuẩn bị tra cứu Google Search...'
-    : userHint
-      ? 'Bước 1/3: Tối ưu ảnh & áp dụng gợi ý của bạn...'
-      : 'Bước 1/3: Tối ưu ảnh & độ sáng...';
+  const useBrowserPrimary = shouldUseBrowserAi() || forceHome;
+  const stage1Msg = forceHome
+    ? 'Đang hỏi máy ở nhà (mạnh hơn)...'
+    : useGrounding
+      ? 'Bước 1/3: Tối ưu ảnh & chuẩn bị tra cứu Google Search...'
+      : userHint
+        ? 'Bước 1/3: Tối ưu ảnh & áp dụng gợi ý của bạn...'
+        : useBrowserPrimary
+          ? 'Bước 1/3: Chuẩn bị ảnh cho AI Trình duyệt...'
+          : 'Bước 1/3: Tối ưu ảnh & độ sáng...';
   renderLoadingSkeleton(els.resultContainer, stage1Msg, 1);
 
   const stage2Timer = setTimeout(() => {
@@ -341,13 +447,53 @@ async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
   }, 2000);
 
   try {
-    const response = await analyzeImage({
-      base64: state.currentImage.base64,
-      mimeType: state.currentImage.mimeType,
-      useGrounding,
-      userHint,
-      sampleSlug: state.currentImage.sampleSlug || '',
-    });
+    let response;
+    if (useBrowserPrimary) {
+      const catalog = await loadOfflineCatalog();
+      if (forceHome && state.lastResult && isHomeServerConfigured()) {
+        response = await analyzeWithHybridFallback({
+          browserResponse: {
+            ok: true,
+            mode: 'browser',
+            provider: state.lastResult.provider || 'browser-wasm',
+            model: state.lastResult.model || 'browser-onnx',
+            latencyMs: 0,
+            result: state.lastResult,
+          },
+          imageBase64: state.currentImage.base64,
+          mimeType: state.currentImage.mimeType,
+          userHint,
+          catalog,
+          forceHome: true,
+        });
+      } else {
+        const browserResp = await analyzeInBrowser({
+          dataUrl: state.currentImage.dataUrl,
+          base64: state.currentImage.base64,
+          mimeType: state.currentImage.mimeType,
+          catalog,
+          onProgress: updateModelProgressUi,
+        });
+        updateOnlineStatus();
+
+        // Automatically consult Home Server ONLY when user configured it AND result is uncertain
+        response = await analyzeWithHybridFallback({
+          browserResponse: browserResp,
+          imageBase64: state.currentImage.base64,
+          mimeType: state.currentImage.mimeType,
+          userHint,
+          catalog,
+        });
+      }
+    } else {
+      response = await analyzeImage({
+        base64: state.currentImage.base64,
+        mimeType: state.currentImage.mimeType,
+        useGrounding,
+        userHint,
+        sampleSlug: state.currentImage.sampleSlug || '',
+      });
+    }
 
     clearTimeout(stage2Timer);
     clearTimeout(stage3Timer);
@@ -361,9 +507,11 @@ async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
       result,
       grounding,
       mode: response.mode || 'live',
+      provider: response.provider || result?.provider || '',
       model: response.model || '',
       latencyMs: response.latencyMs || 0,
       cached: Boolean(response.cached),
+      fallbackReason: response.fallbackReason || '',
       canReanalyze: Boolean(state.currentImage?.base64),
     });
 
@@ -384,7 +532,7 @@ async function runAnalysis({ useGrounding = false, userHint = '' } = {}) {
     renderErrorState(
       els.resultContainer,
       err?.message || 'Không thể phân tích ảnh lúc này.',
-      () => runAnalysis({ useGrounding, userHint }),
+      () => runAnalysis({ useGrounding, userHint, forceHome }),
       {
         retryAfterSec: Number(err?.retryAfterSec) || 0,
         retryable: err?.retryable !== false,
@@ -403,12 +551,14 @@ function renderResultWithHandlers(opts) {
   const provider = state.health.provider || 'local';
   const hasGemini = Boolean(state.health.hasGeminiKey ?? state.health.hasApiKey);
   const canUseGrounding = hasGemini && (provider === 'gemini' || provider === 'hybrid');
+  const canAskHome = isHomeServerConfigured() && Boolean(state.currentImage?.base64);
 
   renderAnalysisResult(els.resultContainer, {
     ...opts,
     onSelectSlug: (slug) => selectDishBySlug(slug),
     onReanalyzeWithHint: (hint) => runAnalysis({ useGrounding: false, userHint: hint }),
     onGroundingSearch: canUseGrounding ? () => runAnalysis({ useGrounding: true }) : undefined,
+    onAskHomeServer: canAskHome ? () => runAnalysis({ forceHome: true }) : undefined,
     onResetInput: () => {
       clearPreview();
       renderEmptyState(els.resultContainer);
@@ -671,6 +821,59 @@ function bindEvents() {
     renderHistory(clearHistory());
   });
 
+  // Home Server fallback drawer events
+  if (els.btnHomeSave) {
+    els.btnHomeSave.addEventListener('click', () => {
+      const saved = setHomeServerConfig({
+        url: els.homeUrlInput?.value || '',
+        password: els.homePasswordInput?.value || '',
+        rememberInSession: Boolean(els.homeRememberCheck?.checked),
+      });
+      syncHomeDrawerUi();
+      if (saved.url && saved.password) {
+        setHomeStatus(
+          saved.rememberInSession
+            ? 'Đã lưu cấu hình trong phiên tab này (sessionStorage).'
+            : 'Đã lưu cấu hình trong bộ nhớ RAM (xóa khi tải lại trang).',
+          'ok'
+        );
+      } else {
+        setHomeStatus('Vui lòng nhập đầy đủ URL hợp lệ và mật khẩu.', 'error');
+      }
+    });
+  }
+
+  if (els.btnHomeTest) {
+    els.btnHomeTest.addEventListener('click', async () => {
+      const url = els.homeUrlInput?.value || getHomeServerConfig().url;
+      setHomeStatus('Đang kiểm tra kết nối máy ở nhà...');
+      els.btnHomeTest.disabled = true;
+      try {
+        const res = await checkHomeServerHealth({ url });
+        if (res.ok && res.ready) {
+          setHomeStatus(`Kết nối thành công · ${res.model || res.backend || 'sẵn sàng'}`, 'ok');
+        } else if (res.ok) {
+          setHomeStatus('Đã kết nối máy ở nhà nhưng mô hình đang khởi động.', '');
+        } else {
+          setHomeStatus(res.error || 'Không thể kết nối máy ở nhà.', 'error');
+        }
+      } finally {
+        els.btnHomeTest.disabled = false;
+      }
+    });
+  }
+
+  if (els.btnHomeClear) {
+    els.btnHomeClear.addEventListener('click', () => {
+      clearHomeServerConfig();
+      if (els.homeUrlInput) els.homeUrlInput.value = '';
+      if (els.homePasswordInput) els.homePasswordInput.value = '';
+      if (els.homeRememberCheck) els.homeRememberCheck.checked = false;
+      syncHomeDrawerUi();
+      setHomeStatus('Đã xóa cấu hình máy ở nhà.', '');
+    });
+  }
+
   window.addEventListener('online', updateOnlineStatus);
   window.addEventListener('offline', updateOnlineStatus);
   document.addEventListener('visibilitychange', () => {
@@ -725,6 +928,7 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  syncHomeDrawerUi();
   renderEmptyState(els.resultContainer);
   renderHistory(loadHistory());
 

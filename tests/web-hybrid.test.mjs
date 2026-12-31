@@ -13,6 +13,7 @@ import {
 import {
   hydrateDishResult,
   isBrowserResultUncertain,
+  shouldEscalateToHomeServer,
 } from '../public/js/browser-ai.js';
 import {
   analyzeWithHybridFallback,
@@ -69,11 +70,11 @@ describe('IEEE-754 float16 decoder & prototype unpacking', () => {
 
     const manifest = {
       dtype: 'float16',
-      alphaText: 0.45,
-      tipBeta: 5.5,
-      logitScale: 80,
-      nonFoodMargin: 0.04,
-      uncertainThreshold: 0.7,
+      alphaText: 0.7,
+      tipBeta: 0.85,
+      nonFoodMargin: 0.005,
+      nonFoodRefSimThreshold: 0.72,
+      uncertainConfidenceThreshold: 0.6,
       dishes: [
         { slug: 'pho-bo', nameVi: 'Phở Bò', nameEn: 'Beef Pho', region: 'Miền Bắc' },
         { slug: 'banh-mi', nameVi: 'Bánh Mì', nameEn: 'Banh Mi', region: 'Miền Nam' },
@@ -96,12 +97,88 @@ describe('IEEE-754 float16 decoder & prototype unpacking', () => {
     const foodRes = scoreEmbedding([0.99, 0.01, 0, 0], proto, manifest);
     assert.equal(foodRes.isFood, true);
     assert.equal(foodRes.matchedSlug, 'pho-bo');
+    assert.ok(foodRes.confidenceScore > 0.75, `expected realistic calibrated confidence > 0.75, got ${foodRes.confidenceScore}`);
+    assert.equal(foodRes.isUncertain, false);
     assert.equal(foodRes.topCandidates.length, 3);
     assert.equal(foodRes.topCandidates[0].slug, 'pho-bo');
 
     const nonFoodRes = scoreEmbedding([0, 0, 0, 1], proto, manifest);
     assert.equal(nonFoodRes.isFood, false);
     assert.match(nonFoodRes.nonFoodReason, /laptop/i);
+  });
+
+  it('uses full-frame bilinear resize (no center crop) and does not mix zVis into 0-ref dishes', () => {
+    // 4x2 wide image: left column is pure RED, right 3 columns are pure BLUE.
+    // A center-crop (2x2 middle) would lose the pure RED leftmost column!
+    const rgba = new Uint8ClampedArray(4 * 2 * 4);
+    for (let y = 0; y < 2; y++) {
+      for (let x = 0; x < 4; x++) {
+        const idx = (y * 4 + x) * 4;
+        rgba[idx] = x === 0 ? 255 : 0;
+        rgba[idx + 1] = 0;
+        rgba[idx + 2] = x === 0 ? 0 : 255;
+        rgba[idx + 3] = 255;
+      }
+    }
+    const chw = preprocessRgbaToChw(rgba, 4, 2, 2, [0.5, 0.5, 0.5], [0.5, 0.5, 0.5]);
+    // Top-left output pixel samples from left half (contains strong red signal)
+    assert.ok(chw[0] > -0.1, `expected left-edge red preserved under full-frame resize, got R=${chw[0]}`);
+
+    // 0-ref dish fusion check: dish 2 has NO ref vector; its fused score stays pure zscore(simText)
+    const dim = 3;
+    const textVecs = [
+      [1, 0, 0], // dish 0 (has ref)
+      [0, 1, 0], // dish 1 (has ref, strongly suppressed by tip)
+      [0, 0, 1], // dish 2 (0 refs!)
+    ];
+    const refVecs = [
+      [1, 0, 0], // dish 0 ref
+      [0, 0, 1], // dish 1 ref far from query [0.1, 0.9, 0.2]
+    ];
+    const vals = [...textVecs.flat(), ...refVecs.flat()];
+    const buf = new ArrayBuffer(vals.length * 2);
+    const view = new DataView(buf);
+    vals.forEach((v, i) => view.setUint16(i * 2, encodeFloat16(v), true));
+
+    const manifest = {
+      dtype: 'float16',
+      alphaText: 0.7,
+      tipBeta: 0.85,
+      nonFoodMargin: 0.005,
+      uncertainConfidenceThreshold: 0.6,
+      dishes: [
+        { slug: 'd0', nameVi: 'D0' },
+        { slug: 'd1', nameVi: 'D1' },
+        { slug: 'd2', nameVi: 'D2' },
+      ],
+      nonFoodLabels: [],
+      refDishIndices: [0, 1],
+      sections: {
+        textPrototypes: { byteOffset: 0, count: 3, dim },
+        nonFoodPrototypes: { byteOffset: 0, count: 0, dim },
+        refVectors: { byteOffset: 3 * dim * 2, count: 2, dim },
+        nonFoodRefVectors: { byteOffset: 0, count: 0, dim },
+      },
+    };
+    const proto = unpackPrototypesBuffer(buf, manifest);
+    const res = scoreEmbedding([0, 0, 1], proto, manifest);
+    assert.equal(res.matchedSlug, 'd2', '0-ref dish with perfect text match must win');
+    assert.equal(isBrowserResultUncertain(res), false);
+    assert.equal(
+      shouldEscalateToHomeServer({ isFood: true, confidenceScore: 0.85, topCandidates: [{ score: 0.85 }, { score: 0.70 }] }),
+      true,
+      'small top1-top2 margin (<0.20) must escalate to Home Server'
+    );
+    assert.equal(
+      shouldEscalateToHomeServer({ isFood: false, confidenceScore: 0.65 }),
+      true,
+      'low-confidence non-food (<0.75) must escalate to Home Server'
+    );
+    assert.equal(
+      shouldEscalateToHomeServer({ isFood: true, confidenceScore: 0.92, topCandidates: [{ score: 0.92 }, { score: 0.05 }] }),
+      false,
+      'high-confidence clear winner must NOT escalate'
+    );
   });
 
   it('preprocesses RGBA pixels to normalized CHW float32 tensor and L2-normalizes vectors', () => {
@@ -194,7 +271,17 @@ describe('Home Server hybrid fallback client', () => {
     let called = 0;
     const confidentResp = {
       ...uncertainBrowserResp,
-      result: { ...uncertainBrowserResp.result, confidenceScore: 0.92, needsDisambiguation: false, isUncertain: false },
+      result: {
+        ...uncertainBrowserResp.result,
+        confidenceScore: 0.92,
+        needsDisambiguation: false,
+        isUncertain: false,
+        needsHomeFallback: false,
+        topCandidates: [
+          { slug: 'bun-bo-hue', dishName: 'Bún Bò Huế', score: 0.92, cue: 'Khớp nhất' },
+          { slug: 'pho-bo', dishName: 'Phở Bò', score: 0.05, cue: 'Miền Bắc' },
+        ],
+      },
     };
     const out = await analyzeWithHybridFallback({
       browserResponse: confidentResp,
@@ -319,9 +406,10 @@ describe('security & hosting invariants for web-hybrid', () => {
     assert.equal(/\.innerHTML\s*=/.test(html), false, '.innerHTML found in index.html');
   });
 
-  it('configures sw.js v2-7 and netlify.toml immutable headers without breaking /api or 404 blocks', () => {
+  it('configures sw.js v2-8 preserving ONNX model cache and netlify.toml immutable headers', () => {
     const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
-    assert.match(sw, /foodlens-ai-v2-7/);
+    assert.match(sw, /foodlens-ai-v2-8/);
+    assert.match(sw, /foodlens-browser-ai-/);
     assert.match(sw, /foodlens-prototypes\.json/);
     assert.match(sw, /foodlens-prototypes\.bin/);
     assert.match(sw, /browser-ai-worker\.js/);

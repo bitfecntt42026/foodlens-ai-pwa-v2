@@ -5,7 +5,12 @@
  */
 
 import { computeLocalSimilar, dishToAnalysisResult, loadOfflineCatalog } from './api.js';
-import { DEFAULT_UNCERTAIN_THRESHOLD } from './browser-ai-worker.js';
+import {
+  DEFAULT_HOME_FALLBACK_CONF,
+  DEFAULT_HOME_FALLBACK_MARGIN,
+  DEFAULT_HOME_FALLBACK_NONFOOD_CONF,
+  DEFAULT_UNCERTAIN_THRESHOLD,
+} from './browser-ai-worker.js';
 
 export const PROTOTYPES_MANIFEST_URL = './public/models/foodlens-prototypes.json';
 export const PROTOTYPES_BIN_URL = './public/models/foodlens-prototypes.bin';
@@ -29,14 +34,32 @@ export function getBrowserAiStatus() {
 }
 
 export function isBrowserResultUncertain(result, threshold = DEFAULT_UNCERTAIN_THRESHOLD) {
-  if (!result || result.isFood === false) return false;
+  if (!result) return false;
   const conf = Number(result.confidenceScore);
-  return (
-    Boolean(result.needsDisambiguation) ||
-    Boolean(result.isUncertain) ||
-    !Number.isFinite(conf) ||
-    conf < threshold
-  );
+  if (result.isFood === false) {
+    return false;
+  }
+  if (typeof result.isUncertain === 'boolean' || typeof result.needsDisambiguation === 'boolean') {
+    return Boolean(result.needsDisambiguation || result.isUncertain);
+  }
+  return !Number.isFinite(conf) || conf < threshold;
+}
+
+export function shouldEscalateToHomeServer(result) {
+  if (!result) return false;
+  if (result.needsHomeFallback === true) return true;
+  const conf = Number(result.confidenceScore);
+  if (result.isFood === false) {
+    return !Number.isFinite(conf) || conf < DEFAULT_HOME_FALLBACK_NONFOOD_CONF;
+  }
+  if (result.needsDisambiguation || result.isUncertain) return true;
+  if (!Number.isFinite(conf) || conf < DEFAULT_HOME_FALLBACK_CONF) return true;
+  const cands = Array.isArray(result.topCandidates) ? result.topCandidates : [];
+  if (cands.length >= 2) {
+    const gap = (Number(cands[0]?.score) || 0) - (Number(cands[1]?.score) || 0);
+    if (gap < DEFAULT_HOME_FALLBACK_MARGIN) return true;
+  }
+  return false;
 }
 
 /**
@@ -113,6 +136,10 @@ export function hydrateDishResult(rawResult, catalog = []) {
     : 0;
   const confLabel = conf >= 0.8 ? 'Cao' : conf >= 0.55 ? 'Trung bình' : 'Thấp';
   const uncertain = isBrowserResultUncertain({ ...rawResult, confidenceScore: conf });
+  const needsHomeFallback =
+    typeof rawResult.needsHomeFallback === 'boolean'
+      ? rawResult.needsHomeFallback
+      : shouldEscalateToHomeServer({ ...rawResult, confidenceScore: conf });
 
   const hydratedItems =
     Boolean(rawResult.isMultiDish) && Array.isArray(rawResult.items)
@@ -147,6 +174,7 @@ export function hydrateDishResult(rawResult, catalog = []) {
     confidenceLabel: rawResult.confidenceLabel || confLabel,
     needsDisambiguation: uncertain,
     isUncertain: uncertain,
+    needsHomeFallback,
     topCandidates: Array.isArray(rawResult.topCandidates) ? rawResult.topCandidates.slice(0, 3) : [],
     provider: rawResult.provider || '',
     model: rawResult.model || '',

@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'foodlens-ai-v2-7';
+const CACHE_NAME = 'foodlens-ai-v2-8';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -42,7 +42,11 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((keys) =>
         Promise.all(
-          keys.map((key) => (key !== CACHE_NAME ? caches.delete(key) : null))
+          keys.map((key) =>
+            key !== CACHE_NAME && !key.startsWith('foodlens-browser-ai-')
+              ? caches.delete(key)
+              : null
+          )
         )
       )
       .then(() => self.clients.claim())

@@ -11,7 +11,7 @@
  *   the browser model's Top-3 result with a non-blocking `fallbackReason`.
  */
 
-import { hydrateDishResult, isBrowserResultUncertain } from './browser-ai.js';
+import { hydrateDishResult, shouldEscalateToHomeServer } from './browser-ai.js';
 
 export const HOME_SERVER_TIMEOUT_MS = 12_000;
 export const HOME_HEALTH_TIMEOUT_MS = 6_000;
@@ -268,7 +268,7 @@ export async function analyzeWithHybridFallback({
   }
 
   const browserResult = browserResponse?.result;
-  if (!forceHome && !isBrowserResultUncertain(browserResult)) {
+  if (!forceHome && !shouldEscalateToHomeServer(browserResult)) {
     return browserResponse;
   }
 

@@ -11,7 +11,10 @@ export const MODEL_CACHE_NAME = 'foodlens-browser-ai-v1';
 export const ORT_VERSION = '1.21.0';
 export const ORT_CDN_BASE = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
 export const ORT_ESM_URL = `${ORT_CDN_BASE}ort.min.mjs`;
-export const DEFAULT_UNCERTAIN_THRESHOLD = 0.70;
+export const DEFAULT_UNCERTAIN_THRESHOLD = 0.60;
+export const DEFAULT_HOME_FALLBACK_CONF = 0.72;
+export const DEFAULT_HOME_FALLBACK_MARGIN = 0.20;
+export const DEFAULT_HOME_FALLBACK_NONFOOD_CONF = 0.75;
 
 /**
  * IEEE-754 binary16 (half-precision) to binary32 (number) decoder.
@@ -85,7 +88,8 @@ export function unpackPrototypesBuffer(arrayBuffer, manifest) {
 }
 
 /**
- * Center-crop square + bilinear resize RGBA buffer to CHW float32 normalized tensor.
+ * Full-frame bilinear resize RGBA buffer to CHW float32 normalized tensor.
+ * Matches Python `PIL.Image.resize((inputSize, inputSize), BILINEAR)` in `eval_browser_onnx.py`.
  */
 export function preprocessRgbaToChw(
   rgba,
@@ -99,19 +103,17 @@ export function preprocessRgbaToChw(
   const channelSize = size * size;
   const out = new Float32Array(3 * channelSize);
 
-  const cropSide = Math.min(srcWidth, srcHeight);
-  const cropX = (srcWidth - cropSide) / 2;
-  const cropY = (srcHeight - cropSide) / 2;
-  const scale = cropSide / size;
+  const scaleX = srcWidth / size;
+  const scaleY = srcHeight / size;
 
   for (let y = 0; y < size; y++) {
-    const sy = Math.min(srcHeight - 1, Math.max(0, cropY + (y + 0.5) * scale - 0.5));
+    const sy = Math.min(srcHeight - 1, Math.max(0, (y + 0.5) * scaleY - 0.5));
     const y0 = Math.floor(sy);
     const y1 = Math.min(srcHeight - 1, y0 + 1);
     const wy = sy - y0;
 
     for (let x = 0; x < size; x++) {
-      const sx = Math.min(srcWidth - 1, Math.max(0, cropX + (x + 0.5) * scale - 0.5));
+      const sx = Math.min(srcWidth - 1, Math.max(0, (x + 0.5) * scaleX - 0.5));
       const x0 = Math.floor(sx);
       const x1 = Math.min(srcWidth - 1, x0 + 1);
       const wx = sx - x0;
@@ -172,17 +174,14 @@ function medianOf(values) {
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+function round4(n) {
+  return Math.round(n * 10000) / 10000;
+}
+
 /**
- * Exact dot-product + Tip-Adapter (top-3 mean) z-score + non-food detection.
- * Aligned to @model-2's `public/models/foodlens-prototypes.json` scoringSpec:
- *   - z = L2-normalize(rawEmbedding)
- *   - simText = textPrototypes @ z
- *   - tipScore[d] = mean of top-3 ref cosines for dish d (median fill for dishes with 0 refs)
- *   - rawFused = hasRef ? alphaText * zscore(simText) + (1 - alphaText) * zscore(tipScore) : zscore(simText)
- *   - probs = softmax(rawFused / temp)   (temp = 0.85)
- *   - non-food reject if (bestNfText - max(max(simText), max(coarseFood))) > nonFoodMargin
- *     OR (bestNfRef > 0.72 && bestNfRef > bestRefSim + 0.04)
- *     (rescue if bestRefSim >= 0.78 && margin < 0.045)
+ * Exact dot-product + Tip-Adapter (top-3 mean) z-score + top-10 renorm + calibrated confidence
+ * + non-food detection. Matches `local_ai/eval_browser_onnx.py` & `foodlens-prototypes.json`
+ * (`scoringSpec`) bit-for-bit.
  */
 export function scoreEmbedding(rawEmbedding, protoData, manifest) {
   const dishes = Array.isArray(manifest?.dishes) ? manifest.dishes : [];
@@ -190,96 +189,123 @@ export function scoreEmbedding(rawEmbedding, protoData, manifest) {
   const emb = l2Normalize(rawEmbedding);
   const dim = emb.length;
 
-  const alphaText = Number.isFinite(manifest?.alphaText) ? manifest.alphaText : 0.70;
-  const nonFoodMargin = Number.isFinite(manifest?.nonFoodMargin) ? manifest.nonFoodMargin : 0.005;
-  const temp = Number.isFinite(manifest?.temperature) ? manifest.temperature : 0.85;
-  const uncertainThreshold = Number.isFinite(manifest?.uncertainThreshold)
-    ? manifest.uncertainThreshold
-    : DEFAULT_UNCERTAIN_THRESHOLD;
+  const alpha = Number.isFinite(manifest?.alphaText) ? manifest.alphaText : 0.70;
+  const beta = Number.isFinite(manifest?.tipBeta) ? manifest.tipBeta : 0.85;
+  const marginThresh = Number.isFinite(manifest?.nonFoodMargin) ? manifest.nonFoodMargin : 0.005;
+  const nfRefThresh = Number.isFinite(manifest?.nonFoodRefSimThreshold)
+    ? manifest.nonFoodRefSimThreshold
+    : 0.72;
+  const uncertainThreshold = Number.isFinite(manifest?.uncertainConfidenceThreshold)
+    ? manifest.uncertainConfidenceThreshold
+    : Number.isFinite(manifest?.uncertainThreshold)
+      ? manifest.uncertainThreshold
+      : DEFAULT_UNCERTAIN_THRESHOLD;
 
   // 1. Zero-shot text similarity
-  const textScores = new Float32Array(dishCount);
-  let maxFoodText = -Infinity;
+  const simText = new Float32Array(dishCount);
+  let bestFoodText = -Infinity;
   if (protoData?.textPrototypes?.count === dishCount && protoData.textPrototypes.dim === dim) {
     for (let i = 0; i < dishCount; i++) {
       const s = dotRow(emb, protoData.textPrototypes.data, i, dim);
-      textScores[i] = s;
-      if (s > maxFoodText) maxFoodText = s;
+      simText[i] = s;
+      if (s > bestFoodText) bestFoodText = s;
     }
   }
 
   // 1b. Coarse food prototypes (for non-food margin guard)
-  let maxCoarseFood = -Infinity;
+  let bestCoarseFood = Number.isFinite(bestFoodText) ? bestFoodText : -1;
   const cfCount = protoData?.coarseFoodPrototypes?.count || 0;
   if (cfCount > 0 && protoData.coarseFoodPrototypes.dim === dim) {
+    let cfMax = -Infinity;
     for (let i = 0; i < cfCount; i++) {
       const s = dotRow(emb, protoData.coarseFoodPrototypes.data, i, dim);
-      if (s > maxCoarseFood) maxCoarseFood = s;
+      if (s > cfMax) cfMax = s;
     }
+    if (Number.isFinite(cfMax)) bestCoarseFood = cfMax;
   }
+  const foodGateSim = Math.max(Number.isFinite(bestFoodText) ? bestFoodText : -1, bestCoarseFood);
 
   // 2. Non-food text similarity
-  let maxNonFoodText = -Infinity;
-  let bestNonFoodIdx = -1;
+  let bestNfSim = -Infinity;
+  let bestNfIdx = 0;
   const nfCount = protoData?.nonFoodPrototypes?.count || 0;
   if (nfCount > 0 && protoData.nonFoodPrototypes.dim === dim) {
     for (let i = 0; i < nfCount; i++) {
       const s = dotRow(emb, protoData.nonFoodPrototypes.data, i, dim);
-      if (s > maxNonFoodText) {
-        maxNonFoodText = s;
-        bestNonFoodIdx = i;
+      if (s > bestNfSim) {
+        bestNfSim = s;
+        bestNfIdx = i;
       }
     }
   }
+  const nfMargin = (Number.isFinite(bestNfSim) ? bestNfSim : -1) - foodGateSim;
 
-  // 3. Few-shot visual Tip-Adapter scores (top-3 mean per dish + median fill for 0-ref dishes)
-  const tipScores = new Float32Array(dishCount);
-  let bestRefSim = -Infinity;
-  const refCount = protoData?.refVectors?.count || 0;
-  const refDishIndices = Array.isArray(manifest?.refDishIndices) ? manifest.refDishIndices : [];
-  if (refCount > 0 && protoData.refVectors.dim === dim && refDishIndices.length === refCount) {
-    const perDishTop = Array.from({ length: dishCount }, () => []);
-    for (let r = 0; r < refCount; r++) {
-      const dIdx = refDishIndices[r];
-      if (dIdx < 0 || dIdx >= dishCount) continue;
-      const sim = dotRow(emb, protoData.refVectors.data, r, dim);
-      if (sim > bestRefSim) bestRefSim = sim;
-      perDishTop[dIdx].push(sim);
-    }
-
-    const presentMeans = [];
-    const hasRefForDish = new Uint8Array(dishCount);
-    for (let i = 0; i < dishCount; i++) {
-      const sims = perDishTop[i];
-      if (sims.length > 0) {
-        sims.sort((a, b) => b - a);
-        const k = Math.min(3, sims.length);
-        let sum = 0;
-        for (let j = 0; j < k; j++) sum += sims[j];
-        const meanTop3 = sum / k;
-        tipScores[i] = meanTop3;
-        hasRefForDish[i] = 1;
-        presentMeans.push(meanTop3);
-      }
-    }
-    const medianFill = medianOf(presentMeans);
-    for (let i = 0; i < dishCount; i++) {
-      if (!hasRefForDish[i]) tipScores[i] = medianFill;
-    }
-  }
-
-  // 4. Non-food reference similarity
-  let bestNfRef = -Infinity;
+  // 3. Non-food reference similarity
+  let bestNfRef = -1;
   const nfRefCount = protoData?.nonFoodRefVectors?.count || 0;
   if (nfRefCount > 0 && protoData.nonFoodRefVectors.dim === dim) {
+    let mx = -Infinity;
     for (let r = 0; r < nfRefCount; r++) {
       const sim = dotRow(emb, protoData.nonFoodRefVectors.data, r, dim);
-      if (sim > bestNfRef) bestNfRef = sim;
+      if (sim > mx) mx = sim;
+    }
+    if (Number.isFinite(mx)) bestNfRef = mx;
+  }
+
+  // 4. Tip-Adapter per-dish top-3 cosine mean + top-15 k-NN hit tracking
+  const refCount = protoData?.refVectors?.count || 0;
+  const refDishIndices = Array.isArray(manifest?.refDishIndices) ? manifest.refDishIndices : [];
+  const hasRefs = refCount > 0 && protoData.refVectors.dim === dim && refDishIndices.length === refCount;
+
+  let bestRefSim = -1;
+  const knnMax = new Float32Array(dishCount).fill(-1);
+  const knnTopMean = new Float32Array(dishCount);
+  const knnHits = new Int32Array(dishCount);
+  const hasRefForSlug = new Uint8Array(dishCount);
+  let anyRefForSlug = false;
+
+  if (hasRefs) {
+    const allSims = new Float32Array(refCount);
+    const refOrder = new Array(refCount);
+    for (let r = 0; r < refCount; r++) {
+      allSims[r] = dotRow(emb, protoData.refVectors.data, r, dim);
+      refOrder[r] = r;
+    }
+    refOrder.sort((a, b) => allSims[b] - allSims[a]);
+    bestRefSim = allSims[refOrder[0]];
+
+    const perClass = Array.from({ length: dishCount }, () => []);
+    for (let rankI = 0; rankI < refCount; rankI++) {
+      const rIdx = refOrder[rankI];
+      const c = refDishIndices[rIdx];
+      if (c < 0 || c >= dishCount) continue;
+      hasRefForSlug[c] = 1;
+      anyRefForSlug = true;
+      if (perClass[c].length < 3) perClass[c].push(allSims[rIdx]);
+      if (rankI < 15) knnHits[c] += 1;
+    }
+
+    for (let c = 0; c < dishCount; c++) {
+      const slist = perClass[c];
+      if (slist.length > 0) {
+        knnMax[c] = slist[0];
+        let sum = 0;
+        for (let j = 0; j < slist.length; j++) sum += slist[j];
+        knnTopMean[c] = sum / slist.length;
+      }
     }
   }
 
-  // 5. Z-score normalize text and visual scores before fusing
-  const fused = new Float32Array(dishCount);
+  // 5. Non-food gate
+  let isNonFood =
+    (nfCount > 0 && nfMargin > marginThresh) ||
+    (nfRefCount > 0 && bestNfRef > nfRefThresh && bestNfRef > bestRefSim + 0.04);
+  if (isNonFood && hasRefs && bestRefSim >= 0.78 && nfMargin < 0.045) {
+    isNonFood = false;
+  }
+  const isFood = !isNonFood;
+
+  // 6. Z-score fusion + softmax (NO zVis mixed into 0-ref dishes!)
   const zScore = (arr) => {
     let mean = 0;
     for (let i = 0; i < arr.length; i++) mean += arr[i];
@@ -290,75 +316,111 @@ export function scoreEmbedding(rawEmbedding, protoData, manifest) {
       variance += d * d;
     }
     const sd = Math.sqrt(variance / Math.max(1, arr.length));
+    const denom = sd > 1e-6 ? sd : 1.0;
     const out = new Float32Array(arr.length);
-    if (sd < 1e-6) return out;
-    for (let i = 0; i < arr.length; i++) out[i] = (arr[i] - mean) / sd;
+    for (let i = 0; i < arr.length; i++) out[i] = (arr[i] - mean) / denom;
     return out;
   };
 
-  const hasVisual = refCount > 0;
-  const zText = zScore(textScores);
-  const zVis = hasVisual ? zScore(tipScores) : new Float32Array(dishCount);
-  for (let i = 0; i < dishCount; i++) {
-    fused[i] = hasVisual ? alphaText * zText[i] + (1 - alphaText) * zVis[i] : zText[i];
+  let probs;
+  if (hasRefs && anyRefForSlug) {
+    const txtZ = zScore(simText);
+    const popVals = [];
+    for (let i = 0; i < dishCount; i++) {
+      if (hasRefForSlug[i]) popVals.push(knnTopMean[i]);
+    }
+    const medFill = medianOf(popVals);
+    const tipFill = new Float32Array(dishCount);
+    for (let i = 0; i < dishCount; i++) {
+      tipFill[i] = hasRefForSlug[i] ? knnTopMean[i] : medFill;
+    }
+    const tipZ = zScore(tipFill);
+
+    const rawFused = new Float32Array(dishCount);
+    let maxFused = -Infinity;
+    for (let i = 0; i < dishCount; i++) {
+      const v = hasRefForSlug[i] ? alpha * txtZ[i] + (1 - alpha) * tipZ[i] : txtZ[i];
+      rawFused[i] = v;
+      if (v > maxFused) maxFused = v;
+    }
+    const scaled = new Float32Array(dishCount);
+    for (let i = 0; i < dishCount; i++) {
+      scaled[i] = Math.max(-40, Math.min(0, (rawFused[i] - maxFused) / Math.max(0.01, beta)));
+    }
+    probs = softmax(scaled);
+  } else {
+    let maxTxt = -Infinity;
+    for (let i = 0; i < dishCount; i++) if (simText[i] > maxTxt) maxTxt = simText[i];
+    const scaled = new Float32Array(dishCount);
+    for (let i = 0; i < dishCount; i++) {
+      scaled[i] = Math.max(-40, Math.min(0, (simText[i] - maxTxt) / 0.035));
+    }
+    probs = softmax(scaled);
   }
 
-  // Convert fused z-scores to probabilities via softmax(rawFused / 0.85)
-  const probs = softmax(Array.from(fused, (v) => v / Math.max(0.1, temp)));
-
-  // Rank dishes
+  // 7. Rank & Top-10 renormalization for display score + calibrated confidence
   const indices = Array.from({ length: dishCount }, (_, i) => i);
-  indices.sort((a, b) => fused[b] - fused[a]);
+  indices.sort((a, b) => probs[b] - probs[a]);
 
-  // 6. Non-food check (matches @model-2 scoringSpec exactly)
-  const foodTextCeiling = Math.max(
-    Number.isFinite(maxFoodText) ? maxFoodText : -1,
-    Number.isFinite(maxCoarseFood) ? maxCoarseFood : -1
-  );
-  const nfTextVal = Number.isFinite(maxNonFoodText) ? maxNonFoodText : -1;
-  const textMargin = nfTextVal - foodTextCeiling;
-  const refBest = Number.isFinite(bestRefSim) ? bestRefSim : -1;
-  const nfRefVal = Number.isFinite(bestNfRef) ? bestNfRef : -1;
-
-  const textReject = nfCount > 0 && textMargin > nonFoodMargin;
-  const refReject = nfRefCount > 0 && nfRefVal > 0.72 && nfRefVal > refBest + 0.04;
-  const rescueFood = refBest >= 0.78 && textMargin < 0.045;
-  const isNonFood = (textReject || refReject) && !rescueFood;
-
-  if (isNonFood) {
-    const label =
-      bestNonFoodIdx >= 0 && Array.isArray(manifest?.nonFoodLabels)
-        ? manifest.nonFoodLabels[bestNonFoodIdx] || 'vật thể không phải món ăn'
-        : 'vật thể không phải món ăn';
-    return {
-      isFood: false,
-      nonFoodReason: `Ảnh giống ${label} hơn là món ăn.`,
-      dishName: '',
-      englishName: '',
-      matchedSlug: '',
-      confidenceScore: Math.round(Math.max(0.5, Math.min(0.99, 0.5 + Math.max(textMargin, nfRefVal - refBest) * 2)) * 1000) / 1000,
-      topCandidates: [],
-      isMultiDish: false,
-      items: [],
-      needsDisambiguation: false,
-      isUncertain: false,
-    };
-  }
+  let topNorm = 0;
+  const topK = Math.min(10, indices.length);
+  for (let i = 0; i < topK; i++) topNorm += probs[indices[i]];
+  if (!(topNorm > 0)) topNorm = 1;
 
   const top3 = indices.slice(0, 3).map((idx, rank) => {
     const dish = dishes[idx] || {};
+    const p = probs[idx] / topNorm;
     return {
       slug: dish.slug || '',
       dishName: dish.nameVi || dish.slug || '',
-      score: Math.round((probs[idx] || 0) * 1000) / 1000,
+      score: round4(Math.min(0.99, Math.max(0.01, p))),
       cue: rank === 0 ? 'Khớp nhất' : (dish.region || 'Món gần giống'),
     };
   });
 
   const bestIdx = indices[0] ?? 0;
   const bestDish = dishes[bestIdx] || {};
-  const confidence = Math.round((probs[bestIdx] || 0) * 1000) / 1000;
-  const isUncertain = confidence < uncertainThreshold;
+  const top1Score = top3[0]?.score ?? 0.15;
+  const top2Score = top3[1]?.score ?? 0;
+  const top1KnnMax = knnHits[bestIdx] > 0 ? knnMax[bestIdx] : null;
+
+  let conf = Math.min(0.98, Math.max(0.15, top1Score));
+  if (top1KnnMax !== null && top1KnnMax >= 0.78) {
+    conf = Math.max(conf, Math.min(0.95, top1KnnMax + 0.08));
+  }
+  if (foodGateSim >= 0.16) {
+    conf = Math.min(0.98, conf + 0.05);
+  }
+  conf = round4(conf);
+
+  if (!isFood) {
+    const label =
+      Array.isArray(manifest?.nonFoodLabels) && manifest.nonFoodLabels[bestNfIdx]
+        ? manifest.nonFoodLabels[bestNfIdx]
+        : 'vật thể không phải món ăn';
+    const nfConf = round4(
+      Math.max(0.5, Math.min(0.99, 0.5 + Math.max(nfMargin, bestNfRef - bestRefSim) * 2))
+    );
+    return {
+      isFood: false,
+      nonFoodReason: `Ảnh giống ${label} hơn là món ăn.`,
+      dishName: '',
+      englishName: '',
+      matchedSlug: '',
+      confidenceScore: nfConf,
+      topCandidates: [],
+      isMultiDish: false,
+      items: [],
+      needsDisambiguation: false,
+      isUncertain: false,
+      needsHomeFallback: nfConf < DEFAULT_HOME_FALLBACK_NONFOOD_CONF,
+    };
+  }
+
+  const isUncertain = conf < uncertainThreshold;
+  const scoreMargin = top1Score - top2Score;
+  const needsHomeFallback =
+    conf < DEFAULT_HOME_FALLBACK_CONF || scoreMargin < DEFAULT_HOME_FALLBACK_MARGIN;
 
   return {
     isFood: true,
@@ -366,12 +428,13 @@ export function scoreEmbedding(rawEmbedding, protoData, manifest) {
     dishName: bestDish.nameVi || bestDish.slug || 'Món ăn',
     englishName: bestDish.nameEn || '',
     matchedSlug: bestDish.slug || '',
-    confidenceScore: confidence,
+    confidenceScore: conf,
     topCandidates: top3,
     isMultiDish: false,
     items: [],
     needsDisambiguation: isUncertain,
     isUncertain,
+    needsHomeFallback,
   };
 }
 

@@ -3,7 +3,7 @@
 *Cập nhật: 2026-12-31 | Kiến trúc: **Browser ONNX (WebGPU/WASM) là chính → Home Server (Tailscale Funnel) là dự phòng tùy chọn → Gemini OFF mặc định***
 
 > **Trạng thái link web công khai**:
-> - Link Netlify dự kiến: **`https://foodlens-ai-pwa-bitfe.netlify.app`** *(**CHỜ XÁC NHẬN DEPLOY CUỐI CÙNG** — chưa tự ý đẩy lên production trước khi sửa xong các mục trong `BAOCAO_WEB_HYBRID.md` và được Chủ Đầu Tư phê duyệt).*
+> - Link Netlify dự kiến: **`https://foodlens-ai-pwa-bitfe.netlify.app`** *(**CHỜ XÁC NHẬN DEPLOY CUỐI CÙNG** — kiểm định kỹ thuật đã **APPROVED** trong `BAOCAO_WEB_HYBRID.md`; chỉ chờ Chủ Đầu Tư phê duyệt trước khi đẩy lên hosting công khai).*
 
 ---
 
@@ -64,7 +64,7 @@ bash scripts/setup-tailscale-funnel.sh status
 
 ## 3. Bước 2 — Đặt mật khẩu `scrypt` & bật tự khởi động `systemd --user`
 
-> **Lưu ý kiểm định**: Trước khi chạy `install`, đảm bảo dòng 10 trong `systemd/foodlens-home-ai.service` đã được bọc ngoặc kép cho biến có dấu cách (`Environment="OLLAMA_MODELS=%h/Bản tải về/foodlens-ai-pwa-v2/models/ollama-models"` — xem chi tiết Mục 6 trong `BAOCAO_WEB_HYBRID.md`).
+> **Đã kiểm định cú pháp**: `systemd/foodlens-home-ai.service` đã vượt qua `systemd-analyze --user verify` với **0 lỗi / 0 cảnh báo** (đã bọc ngoặc kép `Environment="OLLAMA_MODELS=..."` cho đường dẫn có dấu cách).
 
 ```bash
 cd "/home/vincent/Bản tải về/foodlens-ai-pwa-v2"

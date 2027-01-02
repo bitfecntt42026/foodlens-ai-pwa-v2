@@ -178,6 +178,13 @@ const CURATED_DISH_SOURCES = {
   'ga-nuong-mat-ong': { categories: ['Roast chicken'], search: ['honey glazed roasted chicken', 'gà nướng'] },
   'rau-muong-xao-toi': { categories: ['Rau muống xào tỏi', 'Ipomoea aquatica (food)', 'Water spinach'], search: ['water spinach garlic', 'rau muong', 'stir fried morning glory'] },
   'canh-kho-qua-nhoi-thit': { categories: ['Momordica charantia as food', 'Soups of Vietnam'], search: ['stuffed bitter melon soup', 'canh kho qua', 'bitter melon soup'] },
+  // Added 6 everyday Vietnamese dishes (2027-01-02)
+  'lau-mam': { categories: ['Lẩu mắm', 'Lẩu'], viWiki: ['Lẩu mắm'], search: ['lau mam', 'lẩu mắm', 'vietnamese fermented fish hot pot'] },
+  'banh-dau-xanh': { categories: ['Bánh đậu xanh', 'Mung bean dishes'], viWiki: ['Bánh đậu xanh'], search: ['banh dau xanh', 'bánh đậu xanh', 'hai duong mung bean cake'] },
+  'trung-cuon': { categories: ['Tamagoyaki', 'Omelettes'], enWiki: ['Tamagoyaki'], search: ['tamagoyaki', 'rolled omelette', 'trứng cuộn', 'trung cuon'] },
+  'ca-sot-ca-chua': { categories: ['Fish dishes', 'Tomato sauces'], search: ['fried fish tomato sauce', 'cá sốt cà chua', 'ca sot ca chua'] },
+  'dau-hu-chien': { categories: ['Fried tofu', 'Tofu dishes'], enWiki: ['Tofu'], search: ['fried tofu cubes', 'đậu phụ rán', 'đậu hũ chiên', 'dau phu ran'] },
+  'mi-xao-ga': { categories: ['Fried noodles', 'Chicken and noodle dishes'], search: ['chicken stir fried noodles', 'mì xào gà', 'mi xao ga'] },
   'goi-ga-bap-cai': { categories: ['Gỏi', 'Cabbage salads'], search: ['vietnamese chicken salad', 'goi ga', 'gỏi gà'] },
   'che-khuc-bach': { categories: ['Chè khúc bạch'], search: ['che khuc bach', 'almond tofu dessert'] },
   'nuoc-mia': { categories: ['Sugarcane juice'], enWiki: ['Sugarcane juice'], search: ['sugarcane juice vietnam', 'nước mía'] },

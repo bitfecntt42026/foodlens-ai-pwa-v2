@@ -26,7 +26,7 @@
   "logitScale": 112.9068,
   "logitBias": -16.7656,
   "binFile": "foodlens-prototypes.bin",
-  "binSizeBytes": 1583616,
+  "binSizeBytes": 1640448,
   "dishes": [
     {
       "slug": "pho-bo",
@@ -902,6 +902,48 @@
       "nameEn": "Italian Tiramisu Dessert",
       "region": "Ý",
       "category": "dessert"
+    },
+    {
+      "slug": "lau-mam",
+      "nameVi": "Lẩu Mắm Miền Tây",
+      "nameEn": "Mekong Fermented Fish Hotpot",
+      "region": "Miền Tây, Việt Nam",
+      "category": "soup-hotpot"
+    },
+    {
+      "slug": "banh-dau-xanh",
+      "nameVi": "Bánh Đậu Xanh Hải Dương",
+      "nameEn": "Vietnamese Mung Bean Fudge Squares",
+      "region": "Miền Bắc (Hải Dương), Việt Nam",
+      "category": "dessert"
+    },
+    {
+      "slug": "trung-cuon",
+      "nameVi": "Trứng Cuộn",
+      "nameEn": "Vietnamese Rolled Omelette",
+      "region": "Toàn quốc, Việt Nam",
+      "category": "rice"
+    },
+    {
+      "slug": "ca-sot-ca-chua",
+      "nameVi": "Cá Sốt Cà Chua",
+      "nameEn": "Vietnamese Fried Fish in Tomato Sauce",
+      "region": "Toàn quốc, Việt Nam",
+      "category": "stew-braise"
+    },
+    {
+      "slug": "dau-hu-chien",
+      "nameVi": "Đậu Hũ Chiên Giòn",
+      "nameEn": "Vietnamese Crispy Fried Tofu Cubes",
+      "region": "Toàn quốc, Việt Nam",
+      "category": "vegetarian"
+    },
+    {
+      "slug": "mi-xao-ga",
+      "nameVi": "Mì Xào Gà",
+      "nameEn": "Vietnamese Chicken Stir-Fried Noodles",
+      "region": "Toàn quốc, Việt Nam",
+      "category": "dry-noodle"
     }
   ],
   "nonFoodLabels": [
@@ -1849,39 +1891,70 @@
     116,
     116,
     116,
-    116
+    116,
+    55,
+    55,
+    55,
+    55,
+    88,
+    88,
+    88,
+    125,
+    125,
+    125,
+    125,
+    126,
+    126,
+    126,
+    126,
+    127,
+    127,
+    127,
+    127,
+    128,
+    128,
+    128,
+    128,
+    129,
+    129,
+    129,
+    129,
+    130,
+    130,
+    130,
+    130
   ],
   "sections": {
     "textPrototypes": {
       "byteOffset": 0,
-      "count": 125,
+      "count": 131,
       "dim": 768
     },
     "nonFoodPrototypes": {
-      "byteOffset": 192000,
+      "byteOffset": 201216,
       "count": 40,
       "dim": 768
     },
     "refVectors": {
-      "byteOffset": 253440,
-      "count": 823,
+      "byteOffset": 262656,
+      "count": 854,
       "dim": 768
     },
     "nonFoodRefVectors": {
-      "byteOffset": 1517568,
+      "byteOffset": 1574400,
       "count": 36,
       "dim": 768
     },
     "coarseFoodPrototypes": {
-      "byteOffset": 1572864,
+      "byteOffset": 1629696,
       "count": 7,
       "dim": 768
     }
   },
   "zeroLeakage": {
     "evalManifestImages": 166,
-    "foodRefsAccepted": 823,
-    "foodRefsUniqueSlugs": 122,
+    "foodRefsAccepted": 854,
+    "foodRefsUniqueSlugs": 129,
     "foodRefsEvalOverlap": 0,
     "nonFoodRefsAccepted": 36,
     "nonFoodRefsEvalOverlap": 0
@@ -1895,11 +1968,5 @@
     "nonFood": "bestFood = max(max(simText), max(coarseFoodPrototypes @ z)). bestNfText = max(nonFoodPrototypes @ z). bestNfRef = max(nonFoodRefVectors @ z). margin = bestNfText - bestFood. isNonFood if (margin > nonFoodMargin) OR (bestNfRef > 0.72 and bestNfRef > bestRefSim + 0.04). Rescue as food if bestRefSim >= 0.78 and margin < 0.045.",
     "confidence": "conf = clamp(top1Prob, 0.15, 0.98); if top1KnnMax >= 0.78: conf = max(conf, min(0.95, top1KnnMax + 0.08)); if bestFood >= 0.16: conf = min(0.98, conf + 0.05)."
   },
-  "builtAt": "2026-12-31T01:08:16Z",
-  "onnxQuantization": "q4f16",
-  "recommendedOrtProviders": [
-    "webgpu",
-    "wasm"
-  ],
-  "uncertainConfidenceThreshold": 0.6
+  "builtAt": "2027-01-02T15:27:01Z"
 }

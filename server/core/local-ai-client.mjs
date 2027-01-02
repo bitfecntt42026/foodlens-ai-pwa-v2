@@ -136,7 +136,7 @@ export async function recognizeWithLocalAi({
       ok: false,
       status: 503,
       code: 'LOCAL_AI_UNAVAILABLE',
-      error: 'Không kết nối được máy chủ Local AI (có thể chưa bật hoặc đang khởi động). Hãy chạy "npm run dev" hoặc tra cứu Danh mục 125 món.',
+      error: 'Không kết nối được máy chủ Local AI (có thể chưa bật hoặc đang khởi động). Hãy chạy "npm run dev" hoặc tra cứu Danh mục 131 món.',
     };
   }
 

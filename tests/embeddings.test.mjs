@@ -115,7 +115,7 @@ describe('embedText & embedImage', () => {
     assert.equal(calls[1].body.content.parts[0].inlineData.data, 'AAAA');
   });
 
-  it('loads dish-embeddings.json covering all 125 catalog dishes', () => {
+  it('loads dish-embeddings.json covering all 131 catalog dishes', () => {
     const data = loadDishEmbeddings();
     assert.equal(data.model, 'gemini-embedding-2');
     assert.equal(data.dimensions, 768);

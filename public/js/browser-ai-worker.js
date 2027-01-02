@@ -339,7 +339,8 @@ export function scoreEmbedding(rawEmbedding, protoData, manifest) {
     const rawFused = new Float32Array(dishCount);
     let maxFused = -Infinity;
     for (let i = 0; i < dishCount; i++) {
-      const v = hasRefForSlug[i] ? alpha * txtZ[i] + (1 - alpha) * tipZ[i] : txtZ[i];
+      // Uniform shrinkage across ALL dishes (0-ref dishes get tipFill=median -> tipZ ~= 0)
+      const v = alpha * txtZ[i] + (1 - alpha) * tipZ[i];
       rawFused[i] = v;
       if (v > maxFused) maxFused = v;
     }
@@ -379,16 +380,24 @@ export function scoreEmbedding(rawEmbedding, protoData, manifest) {
   });
 
   const bestIdx = indices[0] ?? 0;
+  const secondIdx = indices[1] ?? -1;
   const bestDish = dishes[bestIdx] || {};
   const top1Score = top3[0]?.score ?? 0.15;
   const top2Score = top3[1]?.score ?? 0;
   const top1KnnMax = knnHits[bestIdx] > 0 ? knnMax[bestIdx] : null;
+  const top2KnnMax = secondIdx >= 0 && knnHits[secondIdx] > 0 ? knnMax[secondIdx] : 0;
 
+  // Calibrated confidence: avoid inflating low-softmax false positives (e.g. wrong dish at 89%)
   let conf = Math.min(0.98, Math.max(0.15, top1Score));
-  if (top1KnnMax !== null && top1KnnMax >= 0.78) {
-    conf = Math.max(conf, Math.min(0.95, top1KnnMax + 0.08));
+  if (
+    top1Score >= 0.40 &&
+    top1KnnMax !== null &&
+    top1KnnMax >= 0.84 &&
+    top1KnnMax - top2KnnMax >= 0.04
+  ) {
+    conf = Math.max(conf, Math.min(0.95, top1KnnMax + 0.05));
   }
-  if (foodGateSim >= 0.16) {
+  if (top1Score >= 0.45 && foodGateSim >= 0.16) {
     conf = Math.min(0.98, conf + 0.05);
   }
   conf = round4(conf);

@@ -63,13 +63,13 @@ const VALID_BROTH_TYPES = new Set([
 ]);
 
 describe('Dish Catalog Data Integrity (data/vn-dishes.json)', () => {
-  it('contains exactly 125 dishes (100 Vietnamese, 25 International) with exact unique slugs', () => {
+  it('contains exactly 131 dishes (106 Vietnamese, 25 International) with exact unique slugs', () => {
     const dishes = getAllDishes();
-    assert.equal(dishes.length, 125, `Expected 125 dishes, got ${dishes.length}`);
+    assert.equal(dishes.length, 131, `Expected 131 dishes, got ${dishes.length}`);
 
     const vnDishes = dishes.filter((d) => d.isVietnamese === true);
     const intlDishes = dishes.filter((d) => d.isVietnamese === false);
-    assert.equal(vnDishes.length, 100, `Expected 100 Vietnamese dishes, got ${vnDishes.length}`);
+    assert.equal(vnDishes.length, 106, `Expected 106 Vietnamese dishes, got ${vnDishes.length}`);
     assert.equal(intlDishes.length, 25, `Expected 25 International dishes, got ${intlDishes.length}`);
 
     const slugSet = new Set(dishes.map((d) => d.slug));

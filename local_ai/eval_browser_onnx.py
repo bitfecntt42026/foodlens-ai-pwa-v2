@@ -139,7 +139,7 @@ def score_embedding(
         pop_vals = knn_top_mean[has_ref_for_slug]
         tip_fill = np.where(has_ref_for_slug, knn_top_mean, float(np.median(pop_vals)))
         tip_z = zscore(tip_fill)
-        raw_fused = np.where(has_ref_for_slug, alpha * txt_z + (1.0 - alpha) * tip_z, txt_z)
+        raw_fused = alpha * txt_z + (1.0 - alpha) * tip_z
         logits = (raw_fused - np.max(raw_fused)) / beta
         probs = np.exp(np.clip(logits, -40.0, 0.0))
         probs /= float(np.sum(probs))
@@ -165,10 +165,18 @@ def score_embedding(
         })
 
     top1 = top_cands[0]
+    top2 = top_cands[1] if len(top_cands) > 1 else None
+    top1_knn = top1["knnSim"]
+    top2_knn = top2["knnSim"] if (top2 and top2["knnSim"] is not None) else 0.0
     conf = float(min(0.98, max(0.15, top1["score"])))
-    if top1["knnSim"] is not None and top1["knnSim"] >= 0.78:
-        conf = max(conf, min(0.95, top1["knnSim"] + 0.08))
-    if food_gate_sim >= 0.16:
+    if (
+        top1["score"] >= 0.40
+        and top1_knn is not None
+        and top1_knn >= 0.84
+        and (top1_knn - top2_knn) >= 0.04
+    ):
+        conf = max(conf, min(0.95, top1_knn + 0.05))
+    if top1["score"] >= 0.45 and food_gate_sim >= 0.16:
         conf = min(0.98, conf + 0.05)
 
     return {
@@ -228,15 +236,15 @@ def detect_multi_dish(
     full_top = full_score["topCandidates"][0]
     half_cos = float(np.dot(embs[0], embs[1]))
     different = c0["slug"] != c1["slug"]
-    strong = c0["score"] >= 0.20 and c1["score"] >= 0.20
-    divergent = half_cos < 0.78
+    strong = c0["score"] >= 0.55 and c1["score"] >= 0.55
+    divergent = half_cos < 0.74
     half_sharper = max(s0["bestFoodTextSim"], s1["bestFoodTextSim"]) >= full_score["bestFoodTextSim"] - 0.01
     is_multi = bool(
         different
         and strong
         and (
-            (aspect >= 1.45 and half_cos < 0.80)
-            or (divergent and half_sharper and (c0["score"] + c1["score"]) >= 0.55 and full_top["score"] < 0.55)
+            (aspect >= 1.45 and half_cos < 0.76)
+            or (divergent and half_sharper and full_top["score"] < 0.50)
         )
     )
     if not is_multi:

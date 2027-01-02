@@ -281,6 +281,49 @@ def build_dish_prompts(dish: dict[str, Any]) -> list[str]:
         ing_str = ", ".join(x.lower() for x in ing_names[:3])
         prompts.append(f"món {name_vi.lower()} gồm {ing_str}.")
 
+    # Unmistakable visual disambiguation prompts for commonly confused Vietnamese dishes
+    slug = str(dish.get("slug", "")).strip()
+    extra_visual = {
+        "bun-thang": [
+            "a bowl of hanoi bun thang noodle soup with shredded chicken, julienned egg crepe, vietnamese pork ham strips, and shiitake mushrooms in clear broth.",
+        ],
+        "banh-da-cua": [
+            "a bowl of hai phong banh da cua with wide flat brown-red rice noodles, fried fish cake, betel leaf beef rolls, shrimp, and morning glory greens.",
+        ],
+        "bun-ca": [
+            "a bowl of vietnamese bun ca fish noodle soup with golden fried fish fillets, fish cake slices, tomatoes, pineapple, dill, and clear yellow broth.",
+        ],
+        "banh-beo": [
+            "a bamboo tray of many small white ceramic saucers holding steamed rice cakes topped with orange dried shrimp flakes and crispy pork skin around a dipping sauce bowl.",
+        ],
+        "banh-pia": [
+            "round golden flaky layered pastries cut open showing yellow mung bean and salted egg yolk filling.",
+        ],
+        "bun-dau-mam-tom": [
+            "a round bamboo tray lined with banana leaf containing compressed white rice vermicelli cubes, crispy fried tofu squares, boiled pork slices, herbs, cucumber, kumquat, and shrimp paste.",
+        ],
+        "lau-mam": [
+            "a vietnamese fermented fish hotpot metal pot surrounded by fresh water lilies, yellow sesbania flowers, herbs, raw beef, shrimp, and white vermicelli noodles.",
+        ],
+        "banh-dau-xanh": [
+            "small neat pale yellow square cubes of smooth mung bean fudge cake next to hot tea and red gold paper boxes.",
+        ],
+        "trung-cuon": [
+            "sliced yellow rolled omelette rings on a plate with chopped green onions and carrots.",
+        ],
+        "ca-sot-ca-chua": [
+            "crispy fried fish coated in bright glossy red-orange tomato sauce with chopped scallions on a plate.",
+        ],
+        "dau-hu-chien": [
+            "golden crispy fried square tofu cubes served plain on a plate lined with paper towel.",
+        ],
+        "mi-xao-ga": [
+            "stir-fried curly yellow instant noodles topped with savory brown braised chicken pieces and mushrooms.",
+        ],
+    }
+    for ep in extra_visual.get(slug, []):
+        prompts.append(ep)
+
     uniq: list[str] = []
     seen = set()
     for p in prompts:
@@ -870,17 +913,13 @@ class SiglipFaissEngine:
 
         if has_refs and np.any(knn_max > -1.0):
             has_ref_for_slug = self.ref_slugs_unique_counts > 0
-            # Direct visual-text scale alignment: alpha weights text prototype vs visual top-3 FAISS mean
-            # For dishes with zero reference images, fall back purely to text similarity (fair scale)
+            # Uniform shrinkage across ALL dishes (0-ref dishes get tip_fill=median -> tip_z ~= 0)
+            # Prevents un-shrunk 1.0*txt_z on 0-ref dishes from hijacking dishes with refs!
             txt_z = _zscore(sim_text)
             pop_vals = tip_mat[has_ref_for_slug]
             tip_fill = np.where(has_ref_for_slug, tip_mat, float(np.median(pop_vals)))
             tip_z = _zscore(tip_fill)
-            raw_fused = np.where(
-                has_ref_for_slug,
-                alpha * txt_z + (1.0 - alpha) * tip_z,
-                txt_z,
-            )
+            raw_fused = alpha * txt_z + (1.0 - alpha) * tip_z
             # Softmax over fused z-scores yields well-calibrated relative probabilities
             logits = (raw_fused - np.max(raw_fused)) / 0.85
             fused_scores = np.exp(np.clip(logits, -40.0, 0.0))
@@ -933,11 +972,19 @@ class SiglipFaissEngine:
             )
 
         top1 = top_candidates[0]
-        # Confidence combines relative sharpness and raw text/ref evidence
+        top2 = top_candidates[1] if len(top_candidates) > 1 else None
+        top1_knn = top1["knnSim"]
+        top2_knn = top2["knnSim"] if (top2 and top2["knnSim"] is not None) else 0.0
+        # Calibrated confidence: avoid inflating low-softmax false positives to 89-95%!
         conf = float(min(0.98, max(0.15, top1["score"])))
-        if top1["knnSim"] is not None and top1["knnSim"] >= 0.78:
-            conf = max(conf, min(0.95, top1["knnSim"] + 0.08))
-        if best_food_text >= 0.16:
+        if (
+            top1["score"] >= 0.40
+            and top1_knn is not None
+            and top1_knn >= 0.84
+            and (top1_knn - top2_knn) >= 0.04
+        ):
+            conf = max(conf, min(0.95, top1_knn + 0.05))
+        if top1["score"] >= 0.45 and best_food_text >= 0.16:
             conf = min(0.98, conf + 0.05)
 
         return {
@@ -986,17 +1033,17 @@ class SiglipFaissEngine:
         full_top = full_score["topCandidates"][0]
         half_cos = float(np.dot(embs[0], embs[1]))
 
-        # Trigger multi-dish when left & right halves clearly show DIFFERENT confident dishes
+        # Trigger multi-dish ONLY when left & right halves clearly show DIFFERENT high-confidence dishes
         different_dishes = c0["slug"] != c1["slug"]
-        strong_halves = c0["score"] >= 0.20 and c1["score"] >= 0.20
-        divergent_visuals = half_cos < 0.78
+        strong_halves = c0["score"] >= 0.55 and c1["score"] >= 0.55
+        divergent_visuals = half_cos < 0.74
         half_sharper = max(s0["bestFoodTextSim"], s1["bestFoodTextSim"]) >= full_score["bestFoodTextSim"] - 0.01
         is_multi = bool(
             different_dishes
             and strong_halves
             and (
-                (aspect >= 1.45 and half_cos < 0.80)
-                or (divergent_visuals and half_sharper and (c0["score"] + c1["score"]) >= 0.55 and full_top["score"] < 0.55)
+                (aspect >= 1.45 and half_cos < 0.76)
+                or (divergent_visuals and half_sharper and full_top["score"] < 0.50)
             )
         )
         if not is_multi:

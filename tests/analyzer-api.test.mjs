@@ -114,13 +114,13 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     await new Promise((resolve) => server.close(resolve));
   });
 
-  it('GET /api/health returns ok, default model, and 125-dish catalogCount', async () => {
+  it('GET /api/health returns ok, default model, and 131-dish catalogCount', async () => {
     const res = await fetch(`${baseUrl}/api/health`);
     assert.equal(res.status, 200);
     const body = await res.json();
     assert.equal(body.ok, true);
     assert.equal(body.model, 'gemini-3.5-flash-lite');
-    assert.equal(body.catalogCount, 125);
+    assert.equal(body.catalogCount, 131);
   });
 
   it('GET /api/dishes, /api/dishes/pho-bo, and /api/dishes/nope work correctly', async () => {
@@ -128,7 +128,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
     assert.equal(listRes.status, 200);
     const listBody = await listRes.json();
     assert.equal(listBody.ok, true);
-    assert.equal(listBody.count, 125);
+    assert.equal(listBody.count, 131);
 
     const detailRes = await fetch(`${baseUrl}/api/dishes/pho-bo`);
     assert.equal(detailRes.status, 200);
@@ -460,7 +460,7 @@ describe('FoodLens AI v2 HTTP API integration', () => {
       env: { RECOGNIZER_PROVIDER: 'gemini', GEMINI_API_KEY: '' },
     });
     assert.equal(missingKeyRes.statusCode, 503);
-    assert.match(JSON.parse(missingKeyRes.body).error, /Danh mục 125 món/);
+    assert.match(JSON.parse(missingKeyRes.body).error, /Danh mục 131 món/);
   });
 
   it('does not poison SemanticCache with low-confidence or needsDisambiguation results', async () => {

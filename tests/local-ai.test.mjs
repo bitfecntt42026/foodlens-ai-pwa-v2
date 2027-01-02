@@ -90,7 +90,7 @@ describe('Local AI provider end-to-end (GEMINI_API_KEY empty)', () => {
           model: 'google/siglip2-so400m-patch14-384',
           device: 'cuda',
           indexSize: 520,
-          catalogCount: 125,
+          catalogCount: 131,
           ready: true,
         };
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -138,7 +138,7 @@ describe('Local AI provider end-to-end (GEMINI_API_KEY empty)', () => {
     await new Promise((resolve) => mockLocalServer.close(resolve));
   });
 
-  it('GET /api/health reports provider=local, localAi ready state, hasGeminiKey=false, catalogCount=125', async () => {
+  it('GET /api/health reports provider=local, localAi ready state, hasGeminiKey=false, catalogCount=131', async () => {
     nextHealthReply = null;
     const res = await fetch(`${appBaseUrl}/api/health`);
     assert.equal(res.status, 200);
@@ -146,7 +146,7 @@ describe('Local AI provider end-to-end (GEMINI_API_KEY empty)', () => {
     assert.equal(body.ok, true);
     assert.equal(body.provider, 'local');
     assert.equal(body.hasGeminiKey, false);
-    assert.equal(body.catalogCount, 125);
+    assert.equal(body.catalogCount, 131);
     assert.equal(body.localAi.ready, true);
     assert.equal(body.localAi.url, localAiUrl);
     assert.equal(body.localAi.backend, 'siglip2-faiss');

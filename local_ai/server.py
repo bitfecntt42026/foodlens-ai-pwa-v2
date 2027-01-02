@@ -70,7 +70,7 @@ class LocalRecognitionService:
         self.model_name = DEFAULT_MODEL_ID
         self.device = "cpu"
         self.index_size = 0
-        self.catalog_count = 125
+        self.catalog_count = len(self.engine.catalog) if hasattr(self.engine, "catalog") and self.engine.catalog else 131
 
     def warmup(self) -> None:
         index_path = Path(os.environ.get("LOCAL_AI_INDEX_PATH", str(DEFAULT_INDEX_PATH)))

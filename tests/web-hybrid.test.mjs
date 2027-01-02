@@ -181,6 +181,39 @@ describe('IEEE-754 float16 decoder & prototype unpacking', () => {
     );
   });
 
+  it('does not falsely inflate confidence to ~89% when softmax top1Score < 0.40', () => {
+    const dim = 4;
+    // 5 identical-similarity dishes so softmax top1Score ~ 0.20 (< 0.40), even with a strong ref match
+    const vec = [1, 0, 0, 0];
+    const refs = [vec, [0.99, 0.14, 0, 0], [0.98, 0.2, 0, 0], [0.97, 0.24, 0, 0], [0.96, 0.28, 0, 0]];
+    const vals = [...vec, ...vec, ...vec, ...vec, ...vec, ...refs.flat()];
+    const buf = new ArrayBuffer(vals.length * 2);
+    const view = new DataView(buf);
+    vals.forEach((v, i) => view.setUint16(i * 2, encodeFloat16(v), true));
+
+    const manifest = {
+      dtype: 'float16',
+      alphaText: 0.7,
+      tipBeta: 0.85,
+      nonFoodMargin: 0.005,
+      uncertainConfidenceThreshold: 0.6,
+      dishes: [0, 1, 2, 3, 4].map((i) => ({ slug: `d${i}`, nameVi: `Dish ${i}` })),
+      nonFoodLabels: [],
+      refDishIndices: [0, 1, 2, 3, 4],
+      sections: {
+        textPrototypes: { byteOffset: 0, count: 5, dim },
+        nonFoodPrototypes: { byteOffset: 0, count: 0, dim },
+        refVectors: { byteOffset: 5 * dim * 2, count: 5, dim },
+        nonFoodRefVectors: { byteOffset: 0, count: 0, dim },
+      },
+    };
+    const proto = unpackPrototypesBuffer(buf, manifest);
+    const res = scoreEmbedding(vec, proto, manifest);
+    assert.ok(res.topCandidates[0].score < 0.40, `Expected low softmax score, got ${res.topCandidates[0].score}`);
+    assert.ok(res.confidenceScore < 0.50, `Expected calibrated low confidence (<0.50), got ${res.confidenceScore}`);
+    assert.equal(isBrowserResultUncertain(res), true);
+  });
+
   it('preprocesses RGBA pixels to normalized CHW float32 tensor and L2-normalizes vectors', () => {
     const rgba = new Uint8ClampedArray(4 * 4 * 4);
     for (let i = 0; i < 16; i++) {
